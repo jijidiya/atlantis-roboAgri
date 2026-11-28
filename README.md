@@ -44,11 +44,11 @@ docker-compose up --build
 
 | Binôme | Membres | Responsabilités |
 |---|---|---|
-| A | Junior & Esther | Coordination, documentation, spécifications |
-| B | Sabin & Gabriel | Données, API, étalonnage |
+| A | Junior & Esther | Coordination, documentation, tests d'intégration |
+| B | Sabin & Gabriel | Données, API, décision |
 | C | Magnificat & Jeanine | Interface, missions, tableau de bord |
-| D | Bramcy & Astride  | Robot, mobilité, tests d'intégration |
-| E | Danella & Messie. | Capteurs, décision, communication |
+| D | Bramcy & Astride  | Robot, mobilité|
+| E | Danella & Messie. | Capteurs, communication, étalonnage |
 
 ## Avancement
 
