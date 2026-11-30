@@ -1,11 +1,9 @@
 """Logique métier de l'irrigation : décision après une mesure, intervention manuelle."""
 from datetime import timedelta
-from decimal import Decimal
 
 from django.conf import settings
 from django.utils import timezone
 
-from apps.analyse.models import Analyse
 from apps.core.exceptions import ArrosageInterdit, RessourceIntrouvable
 from apps.incidents import services as incidents_services
 from apps.mesures.models import Mesure
@@ -31,38 +29,26 @@ def _duree_max_irrigation():
     return getattr(settings, "DUREE_MAX_IRRIGATION_SECONDES", 300)
 
 
-def evaluer_zone(etape, mesures, maintenant=None):
-    """Analyse les mesures d'une étape, décide, et signale un incident si besoin.
+def evaluer_zone(analyse, mesures, maintenant=None):
+    """Crée la décision d'arrosage d'une analyse (RG13), avec incident si besoin.
 
-    Crée une Analyse (statistiques), une Decision (RG13 : les seuils sont copiés
-    depuis la zone) et, si la règle l'exige, un Incident (RG17).
+    Les seuils appliqués sont copiés depuis la zone au moment de la décision :
+    si la zone est modifiée ensuite, la décision garde les seuils qui ont servi.
+    Une mesure invalide, ou une étape sans lecture valide, interdit la
+    recommandation et crée un incident (RG17).
     Renvoie (decision, incident ou None).
     """
     maintenant = maintenant or timezone.now()
-    zone = etape.zone
+    zone = analyse.zone
     valides = [m for m in mesures if m.statut == "valide"]
-    humidites = [m.valeur_humidite for m in valides]
-    moyenne = (sum(humidites) / len(humidites)).quantize(Decimal("0.01")) if humidites else None
     dates = [m.date_heure_mesure for m in mesures]
 
     # Une seule mesure douteuse suffit à invalider l'ensemble (RG17).
     tout_valide = bool(mesures) and len(valides) == len(mesures)
     age = (maintenant - max(dates)).total_seconds() if dates else None
     verdict = regle_decision.decider(
-        moyenne, tout_valide, zone.humidite_minimum, age, _age_max_mesure()
+        analyse.humidite_moyenne, tout_valide, zone.humidite_minimum, age, _age_max_mesure()
     )
-
-    analyse = Analyse.objects.create(
-        periode_debut=min(dates),
-        periode_fin=max(dates),
-        humidite_moyenne=moyenne,
-        humidite_minimum=min(humidites) if humidites else None,
-        humidite_maximum=max(humidites) if humidites else None,
-        nombre_mesures=len(mesures),
-        resultat_analyse=verdict.motif,
-        zone=zone,
-    )
-    Mesure.objects.filter(pk__in=[m.pk for m in mesures]).update(analyse=analyse)
 
     decision = Decision.objects.create(
         type_decision=TYPE_PAR_ETAT[verdict.etat],
@@ -77,8 +63,9 @@ def evaluer_zone(etape, mesures, maintenant=None):
     incident = None
     if verdict.incident:
         concernees = [m for m in mesures if m.statut != "valide"] or list(mesures)
+        mission = mesures[0].etape.mission if mesures else None
         incident = incidents_services.signaler_incident(
-            "mesure_invalide", mission=etape.mission, mesures=concernees,
+            "mesure_invalide", mission=mission, mesures=concernees,
             date_incident=maintenant,
         )
     return decision, incident
