@@ -7,8 +7,11 @@ from apps.parcelles.models import Parcelle, Zone
 
 
 @pytest.fixture
-def api():
-    return APIClient()
+def api(utilisateur):
+    """Client API authentifié : toutes les routes exigent un jeton (IsAuthenticated)."""
+    client = APIClient()
+    client.force_authenticate(user=utilisateur)
+    return client
 
 
 @pytest.fixture
