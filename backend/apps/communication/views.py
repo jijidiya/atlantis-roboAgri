@@ -1,6 +1,6 @@
 """API réservée au robot (clé secrète dans l'en-tête X-Cle-Robot).
 
-Ces vues ne font qu'appeler `handlers.traiter_message` : HTTP aujourd'hui,
+Ces vues ne font qu'appeler `traitement.traiter_message` : HTTP aujourd'hui,
 MQTT demain, le traitement reste le même.
 """
 from drf_spectacular.utils import extend_schema
@@ -12,7 +12,7 @@ from apps.core.permissions import EstRobot
 from apps.missions import services as missions_services
 from apps.missions.serializers import MissionSerializer
 
-from . import handlers
+from . import traitement
 
 
 class _VueRobot(APIView):
@@ -30,7 +30,7 @@ class MessageRobotView(_VueRobot):
 
     @extend_schema(exclude=True)
     def post(self, request):
-        resultat = handlers.traiter_message(request.data)
+        resultat = traitement.traiter_message(request.data)
         return Response(resultat.en_dict(), status=200 if resultat.deja_recu else 201)
 
 

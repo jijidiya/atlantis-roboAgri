@@ -146,7 +146,7 @@ backend/
   tests/                   # tests transverses et d'intégration
 ```
 
-Chaque application suit le même schéma : `models.py`, `admin.py`, `serializers.py`, `views.py`, `urls.py`, parfois `services.py` et `handlers.py`.
+Chaque application suit le même schéma : `models.py`, `admin.py`, `serializers.py`, `views.py`, `urls.py`, parfois `services.py` et `traitement.py`.
 
 Un module ne dépend que des modules plus « bas » dans cet ordre :
 `utilisateurs` → `parcelles` → `missions` → `communication` / `mesures` → `analyse` → `irrigation`.
@@ -307,7 +307,7 @@ python manage.py spectacular --validate --file openapi-schema.yaml
 | La zone d'une étape appartient à la parcelle de la mission (RG5) | Serializer des missions |
 | Numéro d'ordre des étapes unique dans une mission | Base de données et serializer |
 | Un statut de mission ne change que par les actions autorisées | Vue des missions (`409` sinon) |
-| Anti-doublon sur `message_id` | Clé primaire de `Message` + `IntegrityError` dans `handlers` |
+| Anti-doublon sur `message_id` | Clé primaire de `Message` + `IntegrityError` dans `traitement` |
 | Un utilisateur ne voit que ses ressources | `get_queryset()` filtré dans chaque ViewSet |
 | Le robot doit porter `X-Cle-Robot` | Permission `EstRobot` |
 | Une mesure invalide est enregistrée mais marquée `invalide` | `mesures/services.py` |

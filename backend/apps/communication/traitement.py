@@ -1,6 +1,6 @@
 """Orchestrateur : point d'entrée UNIQUE pour tout message venant du robot.
 
-La vue HTTP (api.py) et, plus tard, l'abonné MQTT appellent la même fonction :
+La vue HTTP (views.py) et, plus tard, l'abonné MQTT appellent la même fonction :
 le transport change, pas le traitement (architecture.pdf §4.3).
 """
 from dataclasses import asdict, dataclass, field
@@ -8,6 +8,7 @@ from dataclasses import asdict, dataclass, field
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
+from apps.analyse import services as analyse_services
 from apps.core.exceptions import DonneesInvalides, RessourceIntrouvable
 from apps.incidents import services as incidents_services
 from apps.irrigation import services as irrigation_services
@@ -76,11 +77,12 @@ def traiter_message(donnees, maintenant=None) -> ResultatTraitement:
 
 
 def _traiter_mesure(message, enregistre, mission, maintenant):
-    """Enregistrer les mesures (validation) puis évaluer la zone (décision, incident)."""
+    """Enregistrer les mesures, les analyser, puis décider (chaîne 6.1)."""
     etape = missions_services.trouver_etape(mission, message.etape)
     mesures = mesures_services.enregistrer_mesures(enregistre, etape, message.lectures, maintenant)
     missions_services.terminer_etape(etape, maintenant)
-    decision, incident = irrigation_services.evaluer_zone(etape, mesures, maintenant)
+    analyse = analyse_services.analyser_etape(etape)
+    decision, incident = irrigation_services.evaluer_zone(analyse, mesures, maintenant)
     return ResultatTraitement(
         deja_recu=False,
         message_id=message.message_id,
