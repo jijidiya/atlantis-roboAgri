@@ -2,48 +2,118 @@ openapi: 3.0.3
 info:
   title: API RoboAgri-Kin
   version: 1.0.0
+  description: "\n    API REST pour la gestion des parcelles, missions de robot et
+    irrigation.\n\n    **Fonctionnalités**\n    - Suivi des parcelles et zones de
+    culture\n    - Planification et suivi des missions du robot\n    - Collecte et
+    analyse des mesures d'humidité\n    - Recommandations et interventions d'irrigation\n
+    \   "
+  contact:
+    name: Équipe RoboAgri-Kin
+    email: unniekang100@gmail.com
+  license:
+    name: Interne – on est juste un groupe d'etudiants.
 paths:
   /api/v1/auth/connexion/:
     post:
-      operationId: auth_connexion_create
+      operationId: v1_auth_connexion_create
       description: POST /auth/connexion/ -> jetons d'accès et de rafraîchissement.
       tags:
-      - auth
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Connexion'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Connexion'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Connexion'
+        required: true
       security:
       - {}
       responses:
         '200':
-          description: No response body
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Connexion'
+          description: ''
   /api/v1/auth/moi/:
     get:
-      operationId: auth_moi_retrieve
-      description: GET /auth/moi/ -> utilisateur connecté et son rôle.
+      operationId: v1_auth_moi_retrieve
+      description: 'GET /auth/moi/ : profil courant. PATCH /auth/moi/ : modifier prenom/nom/email.'
       tags:
-      - auth
+      - v1
       security:
       - jwtAuth: []
       responses:
         '200':
-          description: No response body
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UtilisateurConnecte'
+          description: ''
+    patch:
+      operationId: v1_auth_moi_partial_update
+      description: 'GET /auth/moi/ : profil courant. PATCH /auth/moi/ : modifier prenom/nom/email.'
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedUtilisateurConnecte'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedUtilisateurConnecte'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedUtilisateurConnecte'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UtilisateurConnecte'
+          description: ''
   /api/v1/auth/rafraichir/:
     post:
-      operationId: auth_rafraichir_create
+      operationId: v1_auth_rafraichir_create
       description: POST /auth/rafraichir/ -> nouveau jeton d'accès.
       tags:
-      - auth
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Rafraichissement'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Rafraichissement'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Rafraichissement'
+        required: true
       security:
       - {}
       responses:
         '200':
-          description: No response body
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Rafraichissement'
+          description: ''
   /api/v1/cultures/:
     get:
-      operationId: cultures_list
+      operationId: v1_cultures_list
       tags:
-      - cultures
+      - v1
       security:
       - jwtAuth: []
-      - {}
       responses:
         '200':
           content:
@@ -54,9 +124,9 @@ paths:
                   $ref: '#/components/schemas/Culture'
           description: ''
     post:
-      operationId: cultures_create
+      operationId: v1_cultures_create
       tags:
-      - cultures
+      - v1
       requestBody:
         content:
           application/json:
@@ -71,7 +141,6 @@ paths:
         required: true
       security:
       - jwtAuth: []
-      - {}
       responses:
         '201':
           content:
@@ -81,7 +150,7 @@ paths:
           description: ''
   /api/v1/cultures/{culture_id}/:
     get:
-      operationId: cultures_retrieve
+      operationId: v1_cultures_retrieve
       parameters:
       - in: path
         name: culture_id
@@ -90,10 +159,9 @@ paths:
         description: A unique integer value identifying this culture.
         required: true
       tags:
-      - cultures
+      - v1
       security:
       - jwtAuth: []
-      - {}
       responses:
         '200':
           content:
@@ -102,7 +170,7 @@ paths:
                 $ref: '#/components/schemas/Culture'
           description: ''
     put:
-      operationId: cultures_update
+      operationId: v1_cultures_update
       parameters:
       - in: path
         name: culture_id
@@ -111,7 +179,7 @@ paths:
         description: A unique integer value identifying this culture.
         required: true
       tags:
-      - cultures
+      - v1
       requestBody:
         content:
           application/json:
@@ -126,7 +194,6 @@ paths:
         required: true
       security:
       - jwtAuth: []
-      - {}
       responses:
         '200':
           content:
@@ -135,7 +202,7 @@ paths:
                 $ref: '#/components/schemas/Culture'
           description: ''
     patch:
-      operationId: cultures_partial_update
+      operationId: v1_cultures_partial_update
       parameters:
       - in: path
         name: culture_id
@@ -144,7 +211,7 @@ paths:
         description: A unique integer value identifying this culture.
         required: true
       tags:
-      - cultures
+      - v1
       requestBody:
         content:
           application/json:
@@ -158,7 +225,6 @@ paths:
               $ref: '#/components/schemas/PatchedCulture'
       security:
       - jwtAuth: []
-      - {}
       responses:
         '200':
           content:
@@ -167,7 +233,7 @@ paths:
                 $ref: '#/components/schemas/Culture'
           description: ''
     delete:
-      operationId: cultures_destroy
+      operationId: v1_cultures_destroy
       parameters:
       - in: path
         name: culture_id
@@ -176,16 +242,15 @@ paths:
         description: A unique integer value identifying this culture.
         required: true
       tags:
-      - cultures
+      - v1
       security:
       - jwtAuth: []
-      - {}
       responses:
         '204':
           description: No response body
   /api/v1/decisions/:
     get:
-      operationId: decisions_list
+      operationId: v1_decisions_list
       description: 'Décisions d''irrigation. Filtres : ?zone=3&statut=recommandee&du=...&au=...'
       parameters:
       - name: page
@@ -201,10 +266,9 @@ paths:
         schema:
           type: integer
       tags:
-      - decisions
+      - v1
       security:
       - jwtAuth: []
-      - {}
       responses:
         '200':
           content:
@@ -214,7 +278,7 @@ paths:
           description: ''
   /api/v1/decisions/{id}/:
     get:
-      operationId: decisions_retrieve
+      operationId: v1_decisions_retrieve
       description: 'Décisions d''irrigation. Filtres : ?zone=3&statut=recommandee&du=...&au=...'
       parameters:
       - in: path
@@ -223,10 +287,9 @@ paths:
           type: string
         required: true
       tags:
-      - decisions
+      - v1
       security:
       - jwtAuth: []
-      - {}
       responses:
         '200':
           content:
@@ -236,8 +299,8 @@ paths:
           description: ''
   /api/v1/incidents/:
     get:
-      operationId: incidents_list
-      description: 'Filtres : /api/v1/incidents/?mission=12&type_incident=obstacle&du=2026-11-01&au=2026-11-08'
+      operationId: v1_incidents_list
+      description: 'Filtres : /api/v1/incidents/?mission=12&type_incident=obstacle&du=...&au=...'
       parameters:
       - name: page
         required: false
@@ -252,10 +315,9 @@ paths:
         schema:
           type: integer
       tags:
-      - incidents
+      - v1
       security:
       - jwtAuth: []
-      - {}
       responses:
         '200':
           content:
@@ -265,8 +327,8 @@ paths:
           description: ''
   /api/v1/incidents/{id}/:
     get:
-      operationId: incidents_retrieve
-      description: 'Filtres : /api/v1/incidents/?mission=12&type_incident=obstacle&du=2026-11-01&au=2026-11-08'
+      operationId: v1_incidents_retrieve
+      description: 'Filtres : /api/v1/incidents/?mission=12&type_incident=obstacle&du=...&au=...'
       parameters:
       - in: path
         name: id
@@ -274,10 +336,9 @@ paths:
           type: string
         required: true
       tags:
-      - incidents
+      - v1
       security:
       - jwtAuth: []
-      - {}
       responses:
         '200':
           content:
@@ -287,11 +348,8 @@ paths:
           description: ''
   /api/v1/irrigations/:
     get:
-      operationId: irrigations_list
-      description: |-
-        Historique des interventions + saisie d'une intervention manuelle.
-
-        Filtres : /api/v1/irrigations/?zone=3&automatique=false&statut=terminee&du=...&au=...
+      operationId: v1_irrigations_list
+      description: Historique des interventions + saisie d'une intervention manuelle.
       parameters:
       - name: page
         required: false
@@ -306,10 +364,9 @@ paths:
         schema:
           type: integer
       tags:
-      - irrigations
+      - v1
       security:
       - jwtAuth: []
-      - {}
       responses:
         '200':
           content:
@@ -318,11 +375,11 @@ paths:
                 $ref: '#/components/schemas/PaginatedIrrigationList'
           description: ''
     post:
-      operationId: irrigations_create
+      operationId: v1_irrigations_create
       description: 'POST /irrigations/ : intervention manuelle (403 ARROSAGE_INTERDIT
         si refusée).'
       tags:
-      - irrigations
+      - v1
       requestBody:
         content:
           application/json:
@@ -336,7 +393,6 @@ paths:
               $ref: '#/components/schemas/Irrigation'
       security:
       - jwtAuth: []
-      - {}
       responses:
         '201':
           content:
@@ -346,11 +402,8 @@ paths:
           description: ''
   /api/v1/irrigations/{id}/:
     get:
-      operationId: irrigations_retrieve
-      description: |-
-        Historique des interventions + saisie d'une intervention manuelle.
-
-        Filtres : /api/v1/irrigations/?zone=3&automatique=false&statut=terminee&du=...&au=...
+      operationId: v1_irrigations_retrieve
+      description: Historique des interventions + saisie d'une intervention manuelle.
       parameters:
       - in: path
         name: id
@@ -358,10 +411,9 @@ paths:
           type: string
         required: true
       tags:
-      - irrigations
+      - v1
       security:
       - jwtAuth: []
-      - {}
       responses:
         '200':
           content:
@@ -371,13 +423,13 @@ paths:
           description: ''
   /api/v1/irrigations/seuils/:
     get:
-      operationId: irrigations_seuils_retrieve
-      description: 'GET /irrigations/seuils/ : seuils d''humidité de chaque zone.'
+      operationId: v1_irrigations_seuils_retrieve
+      description: 'GET /irrigations/seuils/ : seuils d''humidité de chaque zone du
+        user.'
       tags:
-      - irrigations
+      - v1
       security:
       - jwtAuth: []
-      - {}
       responses:
         '200':
           content:
@@ -387,7 +439,7 @@ paths:
           description: ''
   /api/v1/mesures/:
     get:
-      operationId: mesures_list
+      operationId: v1_mesures_list
       description: 'Filtres : /api/v1/mesures/?zone=3&mission=12&statut=valide&du=2026-11-01&au=2026-11-08'
       parameters:
       - name: page
@@ -403,10 +455,9 @@ paths:
         schema:
           type: integer
       tags:
-      - mesures
+      - v1
       security:
       - jwtAuth: []
-      - {}
       responses:
         '200':
           content:
@@ -416,7 +467,7 @@ paths:
           description: ''
   /api/v1/mesures/{id}/:
     get:
-      operationId: mesures_retrieve
+      operationId: v1_mesures_retrieve
       description: 'Filtres : /api/v1/mesures/?zone=3&mission=12&statut=valide&du=2026-11-01&au=2026-11-08'
       parameters:
       - in: path
@@ -425,10 +476,9 @@ paths:
           type: string
         required: true
       tags:
-      - mesures
+      - v1
       security:
       - jwtAuth: []
-      - {}
       responses:
         '200':
           content:
@@ -438,15 +488,14 @@ paths:
           description: ''
   /api/v1/missions/:
     get:
-      operationId: missions_list
+      operationId: v1_missions_list
       description: |-
         Pas de modification ni de suppression libre : le statut change seulement
         par les actions ci-dessous, pour éviter un état incohérent.
       tags:
-      - missions
+      - v1
       security:
       - jwtAuth: []
-      - {}
       responses:
         '200':
           content:
@@ -457,12 +506,12 @@ paths:
                   $ref: '#/components/schemas/Mission'
           description: ''
     post:
-      operationId: missions_create
+      operationId: v1_missions_create
       description: |-
         Pas de modification ni de suppression libre : le statut change seulement
         par les actions ci-dessous, pour éviter un état incohérent.
       tags:
-      - missions
+      - v1
       requestBody:
         content:
           application/json:
@@ -477,7 +526,6 @@ paths:
         required: true
       security:
       - jwtAuth: []
-      - {}
       responses:
         '201':
           content:
@@ -487,7 +535,7 @@ paths:
           description: ''
   /api/v1/missions/{id}/:
     get:
-      operationId: missions_retrieve
+      operationId: v1_missions_retrieve
       description: |-
         Pas de modification ni de suppression libre : le statut change seulement
         par les actions ci-dessous, pour éviter un état incohérent.
@@ -498,10 +546,9 @@ paths:
           type: string
         required: true
       tags:
-      - missions
+      - v1
       security:
       - jwtAuth: []
-      - {}
       responses:
         '200':
           content:
@@ -511,7 +558,7 @@ paths:
           description: ''
   /api/v1/missions/{id}/demarrer/:
     post:
-      operationId: missions_demarrer_create
+      operationId: v1_missions_demarrer_create
       description: |-
         Pas de modification ni de suppression libre : le statut change seulement
         par les actions ci-dessous, pour éviter un état incohérent.
@@ -522,7 +569,7 @@ paths:
           type: string
         required: true
       tags:
-      - missions
+      - v1
       requestBody:
         content:
           application/json:
@@ -537,7 +584,6 @@ paths:
         required: true
       security:
       - jwtAuth: []
-      - {}
       responses:
         '200':
           content:
@@ -547,7 +593,7 @@ paths:
           description: ''
   /api/v1/missions/{id}/interrompre/:
     post:
-      operationId: missions_interrompre_create
+      operationId: v1_missions_interrompre_create
       description: |-
         Pas de modification ni de suppression libre : le statut change seulement
         par les actions ci-dessous, pour éviter un état incohérent.
@@ -558,7 +604,7 @@ paths:
           type: string
         required: true
       tags:
-      - missions
+      - v1
       requestBody:
         content:
           application/json:
@@ -573,7 +619,6 @@ paths:
         required: true
       security:
       - jwtAuth: []
-      - {}
       responses:
         '200':
           content:
@@ -583,7 +628,7 @@ paths:
           description: ''
   /api/v1/missions/{id}/terminer/:
     post:
-      operationId: missions_terminer_create
+      operationId: v1_missions_terminer_create
       description: |-
         Pas de modification ni de suppression libre : le statut change seulement
         par les actions ci-dessous, pour éviter un état incohérent.
@@ -594,7 +639,7 @@ paths:
           type: string
         required: true
       tags:
-      - missions
+      - v1
       requestBody:
         content:
           application/json:
@@ -609,7 +654,6 @@ paths:
         required: true
       security:
       - jwtAuth: []
-      - {}
       responses:
         '200':
           content:
@@ -619,12 +663,11 @@ paths:
           description: ''
   /api/v1/parcelles/:
     get:
-      operationId: parcelles_list
+      operationId: v1_parcelles_list
       tags:
-      - parcelles
+      - v1
       security:
       - jwtAuth: []
-      - {}
       responses:
         '200':
           content:
@@ -635,9 +678,9 @@ paths:
                   $ref: '#/components/schemas/Parcelle'
           description: ''
     post:
-      operationId: parcelles_create
+      operationId: v1_parcelles_create
       tags:
-      - parcelles
+      - v1
       requestBody:
         content:
           application/json:
@@ -652,7 +695,6 @@ paths:
         required: true
       security:
       - jwtAuth: []
-      - {}
       responses:
         '201':
           content:
@@ -660,21 +702,19 @@ paths:
               schema:
                 $ref: '#/components/schemas/Parcelle'
           description: ''
-  /api/v1/parcelles/{parcelle_id}/:
+  /api/v1/parcelles/{id}/:
     get:
-      operationId: parcelles_retrieve
+      operationId: v1_parcelles_retrieve
       parameters:
       - in: path
-        name: parcelle_id
+        name: id
         schema:
-          type: integer
-        description: A unique integer value identifying this parcelle.
+          type: string
         required: true
       tags:
-      - parcelles
+      - v1
       security:
       - jwtAuth: []
-      - {}
       responses:
         '200':
           content:
@@ -683,16 +723,15 @@ paths:
                 $ref: '#/components/schemas/Parcelle'
           description: ''
     put:
-      operationId: parcelles_update
+      operationId: v1_parcelles_update
       parameters:
       - in: path
-        name: parcelle_id
+        name: id
         schema:
-          type: integer
-        description: A unique integer value identifying this parcelle.
+          type: string
         required: true
       tags:
-      - parcelles
+      - v1
       requestBody:
         content:
           application/json:
@@ -707,7 +746,6 @@ paths:
         required: true
       security:
       - jwtAuth: []
-      - {}
       responses:
         '200':
           content:
@@ -716,16 +754,15 @@ paths:
                 $ref: '#/components/schemas/Parcelle'
           description: ''
     patch:
-      operationId: parcelles_partial_update
+      operationId: v1_parcelles_partial_update
       parameters:
       - in: path
-        name: parcelle_id
+        name: id
         schema:
-          type: integer
-        description: A unique integer value identifying this parcelle.
+          type: string
         required: true
       tags:
-      - parcelles
+      - v1
       requestBody:
         content:
           application/json:
@@ -739,7 +776,6 @@ paths:
               $ref: '#/components/schemas/PatchedParcelle'
       security:
       - jwtAuth: []
-      - {}
       responses:
         '200':
           content:
@@ -748,53 +784,41 @@ paths:
                 $ref: '#/components/schemas/Parcelle'
           description: ''
     delete:
-      operationId: parcelles_destroy
+      operationId: v1_parcelles_destroy
       parameters:
       - in: path
-        name: parcelle_id
+        name: id
         schema:
-          type: integer
-        description: A unique integer value identifying this parcelle.
+          type: string
         required: true
       tags:
-      - parcelles
+      - v1
       security:
       - jwtAuth: []
-      - {}
       responses:
         '204':
           description: No response body
-  /api/v1/robot/messages/:
-    post:
-      operationId: robot_messages_create
-      description: |-
-        POST /robot/messages/ : tous les types de messages (mesure, etat, incident).
-
-        201 : message traité. 200 avec "deja_recu": true : message déjà connu.
-        Une mesure invalide donne aussi 201 (avec "valide": false et un incident).
-      tags:
-      - robot
-      responses:
-        '200':
-          description: No response body
   /api/v1/robot/mission-suivante/:
     get:
-      operationId: robot_mission_suivante_retrieve
+      operationId: v1_robot_mission_suivante_retrieve
       description: 'GET /robot/mission-suivante/ : mission à exécuter, ou 204 s''il
         n''y en a pas.'
       tags:
-      - robot
+      - v1
       responses:
         '200':
-          description: No response body
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mission'
+          description: ''
   /api/v1/zones/:
     get:
-      operationId: zones_list
+      operationId: v1_zones_list
       tags:
-      - zones
+      - v1
       security:
       - jwtAuth: []
-      - {}
       responses:
         '200':
           content:
@@ -805,9 +829,9 @@ paths:
                   $ref: '#/components/schemas/Zone'
           description: ''
     post:
-      operationId: zones_create
+      operationId: v1_zones_create
       tags:
-      - zones
+      - v1
       requestBody:
         content:
           application/json:
@@ -822,7 +846,6 @@ paths:
         required: true
       security:
       - jwtAuth: []
-      - {}
       responses:
         '201':
           content:
@@ -832,7 +855,7 @@ paths:
           description: ''
   /api/v1/zones/{id}/:
     get:
-      operationId: zones_retrieve
+      operationId: v1_zones_retrieve
       parameters:
       - in: path
         name: id
@@ -840,10 +863,9 @@ paths:
           type: string
         required: true
       tags:
-      - zones
+      - v1
       security:
       - jwtAuth: []
-      - {}
       responses:
         '200':
           content:
@@ -852,7 +874,7 @@ paths:
                 $ref: '#/components/schemas/Zone'
           description: ''
     put:
-      operationId: zones_update
+      operationId: v1_zones_update
       parameters:
       - in: path
         name: id
@@ -860,7 +882,7 @@ paths:
           type: string
         required: true
       tags:
-      - zones
+      - v1
       requestBody:
         content:
           application/json:
@@ -875,7 +897,6 @@ paths:
         required: true
       security:
       - jwtAuth: []
-      - {}
       responses:
         '200':
           content:
@@ -884,7 +905,7 @@ paths:
                 $ref: '#/components/schemas/Zone'
           description: ''
     patch:
-      operationId: zones_partial_update
+      operationId: v1_zones_partial_update
       parameters:
       - in: path
         name: id
@@ -892,7 +913,7 @@ paths:
           type: string
         required: true
       tags:
-      - zones
+      - v1
       requestBody:
         content:
           application/json:
@@ -906,7 +927,6 @@ paths:
               $ref: '#/components/schemas/PatchedZone'
       security:
       - jwtAuth: []
-      - {}
       responses:
         '200':
           content:
@@ -915,7 +935,7 @@ paths:
                 $ref: '#/components/schemas/Zone'
           description: ''
     delete:
-      operationId: zones_destroy
+      operationId: v1_zones_destroy
       parameters:
       - in: path
         name: id
@@ -923,16 +943,15 @@ paths:
           type: string
         required: true
       tags:
-      - zones
+      - v1
       security:
       - jwtAuth: []
-      - {}
       responses:
         '204':
           description: No response body
   /api/v1/zones/{zone_id}/decision/:
     get:
-      operationId: zones_decision_retrieve
+      operationId: v1_zones_decision_retrieve
       description: 'GET /zones/{id}/decision/ : décision actuelle d''une zone.'
       parameters:
       - in: path
@@ -941,15 +960,32 @@ paths:
           type: integer
         required: true
       tags:
-      - zones
+      - v1
       security:
       - jwtAuth: []
-      - {}
       responses:
         '200':
-          description: No response body
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Decision'
+          description: ''
 components:
   schemas:
+    Connexion:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+        nom_utilisateur:
+          type: string
+          format: email
+        mot_de_passe:
+          type: string
+          writeOnly: true
+      required:
+      - mot_de_passe
     Culture:
       type: object
       properties:
@@ -1250,6 +1286,7 @@ components:
           nullable: true
         utilisateur:
           type: integer
+          nullable: true
         parcelle:
           type: integer
         etapes:
@@ -1264,7 +1301,6 @@ components:
       - mission_id
       - parcelle
       - statut
-      - utilisateur
     MissionStatutEnum:
       enum:
       - planifiee
@@ -1447,6 +1483,20 @@ components:
           items:
             $ref: '#/components/schemas/Zone'
           readOnly: true
+    PatchedUtilisateurConnecte:
+      type: object
+      properties:
+        id:
+          type: integer
+        email:
+          type: string
+          format: email
+        nom:
+          type: string
+        prenom:
+          type: string
+        role:
+          type: string
     PatchedZone:
       type: object
       properties:
@@ -1480,6 +1530,13 @@ components:
           items:
             $ref: '#/components/schemas/Culture'
           readOnly: true
+    Rafraichissement:
+      type: object
+      properties:
+        rafraichissement:
+          type: string
+      required:
+      - rafraichissement
     Statut4b1Enum:
       enum:
       - planifiee
@@ -1514,6 +1571,26 @@ components:
         * `capteur_defaillant` - Capteur défaillant
         * `perte_communication` - Perte de communication
         * `mesure_invalide` - Mesure invalide
+    UtilisateurConnecte:
+      type: object
+      properties:
+        id:
+          type: integer
+        email:
+          type: string
+          format: email
+        nom:
+          type: string
+        prenom:
+          type: string
+        role:
+          type: string
+      required:
+      - email
+      - id
+      - nom
+      - prenom
+      - role
     Zone:
       type: object
       properties:
@@ -1559,3 +1636,24 @@ components:
       type: http
       scheme: bearer
       bearerFormat: JWT
+tags:
+- name: auth
+  description: Authentification et profil
+- name: parcelles
+  description: Parcelles et cultures
+- name: zones
+  description: Zones de culture
+- name: cultures
+  description: Cultures
+- name: missions
+  description: Missions du robot
+- name: mesures
+  description: Mesures d'humidité
+- name: decisions
+  description: Décisions d'irrigation
+- name: irrigations
+  description: Interventions d'irrigation
+- name: incidents
+  description: Incidents signalés
+- name: robot
+  description: Endpoints pour le robot ESP32
