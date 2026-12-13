@@ -30,9 +30,17 @@ class ResultatTraitement:
     incidents: list = field(default_factory=list)   # identifiants des incidents créés
     decisions: list = field(default_factory=list)   # identifiants des décisions créées
     valide: bool | None = None                      # None si le message ne porte pas de mesure
+    recommandation_arrosage: str | None = None      # "arroser" | "ne_pas_arroser" | "interdite"
 
     def en_dict(self):
-        return asdict(self)
+        """Corps de la réponse HTTP (protocole 4.8).
+
+        `recommandation_arrosage` n'est présent que pour un message `mesure`.
+        """
+        corps = asdict(self)
+        if corps["recommandation_arrosage"] is None:
+            corps.pop("recommandation_arrosage")
+        return corps
 
 
 def traiter_message(donnees, maintenant=None) -> ResultatTraitement:
@@ -90,20 +98,35 @@ def _traiter_mesure(message, enregistre, mission, maintenant):
         incidents=[incident.pk] if incident else [],
         decisions=[decision.pk],
         valide=all(m.statut == "valide" for m in mesures),
+        recommandation_arrosage=_recommandation(decision),
     )
+
+
+def _recommandation(decision):
+    """Consigne envoyée au robot (protocole 4.8), lue depuis la décision enregistrée.
+
+    Une mesure invalide donne `interdite` : aucune recommandation d'arrosage.
+    """
+    if decision is None:
+        return None
+    if decision.type_decision == "mesure_invalide":
+        return "interdite"
+    return "arroser" if decision.action == "arroser" else "ne_pas_arroser"
 
 
 def _deja_recu(message_id):
     """Message déjà connu : on renvoie les identifiants créés la première fois."""
     mesures = list(Mesure.objects.filter(message_id=message_id).order_by("mesure_id"))
+    decisions = list(
+        Decision.objects.filter(analyse__mesures__message_id=message_id).distinct()
+    )
+    premiere = min(decisions, key=lambda d: d.decision_id) if decisions else None
     return ResultatTraitement(
         deja_recu=True,
         message_id=message_id,
         mesures=[m.pk for m in mesures],
         incidents=sorted({m.incident_id for m in mesures if m.incident_id}),
-        decisions=list(
-            Decision.objects.filter(analyse__mesures__message_id=message_id)
-            .distinct().values_list("decision_id", flat=True)
-        ),
+        decisions=[d.decision_id for d in decisions],
         valide=all(m.statut == "valide" for m in mesures) if mesures else None,
+        recommandation_arrosage=_recommandation(premiere),
     )

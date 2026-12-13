@@ -29,6 +29,15 @@ class ZoneViewSet(viewsets.ModelViewSet):
     serializer_class = ZoneSerializer
     permission_classes = [IsAuthenticated]
 
+    def perform_update(self, serializer):
+        """Active l'arrosage automatique quand la zone passe en automatique (RG15)."""
+        auto_avant = serializer.instance.irrigation_auto_active
+        zone = serializer.save()
+        if not auto_avant and zone.irrigation_auto_active:
+            from apps.irrigation import services as irrigation_services
+
+            irrigation_services.activer_automatique_zone(zone)
+
     def get_queryset(self):
         """Filtre par parcelle (?parcelle=1) ET restreint aux zones accessibles."""
         requete = Zone.objects.prefetch_related("cultures")

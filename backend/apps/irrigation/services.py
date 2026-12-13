@@ -1,5 +1,6 @@
 """Logique métier de l'irrigation : décision après une mesure, intervention manuelle."""
 from datetime import timedelta
+from decimal import Decimal
 
 from django.conf import settings
 from django.utils import timezone
@@ -29,6 +30,45 @@ def _duree_max_irrigation():
     return getattr(settings, "DUREE_MAX_IRRIGATION_SECONDES", 300)
 
 
+def _debit_ml_par_s():
+    return getattr(settings, "DEBIT_POMPE_ML_PAR_S", 16.7)
+
+
+def _duree_auto():
+    """Durée d'une irrigation automatique, plafonnée par RG18."""
+    return max(
+        1,
+        min(
+            getattr(settings, "DUREE_ARROSAGE_AUTO_SECONDES", 20),
+            _duree_max_irrigation(),
+        ),
+    )
+
+
+def _volume_ml(duree_secondes):
+    """Volume d'eau d'une irrigation : durée × débit de la pompe, en ml."""
+    return (Decimal(duree_secondes) * Decimal(str(_debit_ml_par_s()))).quantize(
+        Decimal("0.01")
+    )
+
+
+def _creer_irrigation_automatique(zone, decision, maintenant):
+    """Arrose la zone sans utilisateur, sur la base de la décision (RG15)."""
+    duree = _duree_auto()
+    debut = max(maintenant, decision.date_decision)
+    return Irrigation.objects.create(
+        zone=zone,
+        decision=decision,
+        utilisateur=None,
+        automatique=True,
+        duree_secondes=duree,
+        volume_ml=_volume_ml(duree),
+        date_debut=debut,
+        date_fin=debut + timedelta(seconds=duree),
+        statut="terminee",
+    )
+
+
 def evaluer_zone(analyse, mesures, maintenant=None):
     """Crée la décision d'arrosage d'une analyse (RG13), avec incident si besoin.
 
@@ -50,15 +90,24 @@ def evaluer_zone(analyse, mesures, maintenant=None):
         analyse.humidite_moyenne, tout_valide, zone.humidite_minimum, age, _age_max_mesure()
     )
 
+    # RG15 : si l'irrigation automatique de la zone est active, la décision
+    # déclenche l'arrosage sans intervention de l'utilisateur.
+    automatique = verdict.arrosage_recommande and zone.irrigation_auto_active
     decision = Decision.objects.create(
         type_decision=TYPE_PAR_ETAT[verdict.etat],
         action="arroser" if verdict.arrosage_recommande else "ne_pas_arroser",
         justification=verdict.motif,
         seuil_min_applique=zone.humidite_minimum,
         seuil_max_applique=zone.humidite_maximum,
-        statut="recommandee" if verdict.arrosage_recommande else "refusee",
+        statut=(
+            "autorisee"
+            if automatique
+            else ("recommandee" if verdict.arrosage_recommande else "refusee")
+        ),
         analyse=analyse,
     )
+    if automatique:
+        _creer_irrigation_automatique(zone, decision, maintenant)
 
     incident = None
     if verdict.incident:
@@ -95,6 +144,8 @@ def creer_irrigation_manuelle(
         raise ArrosageInterdit(verification.motif, details)
 
     debut = date_debut or maintenant
+    if volume_ml is None:
+        volume_ml = _volume_ml(duree_secondes)
     return Irrigation.objects.create(
         zone=zone,
         utilisateur=utilisateur,
@@ -106,6 +157,33 @@ def creer_irrigation_manuelle(
         date_fin=debut + timedelta(seconds=duree_secondes),
         statut="terminee",
     )
+
+
+def activer_automatique_zone(zone, maintenant=None):
+    """Arrose la zone si sa dernière décision recommande encore l'arrosage.
+
+    Appelée quand l'utilisateur active l'irrigation automatique d'une zone
+    (RG15). Crée l'irrigation automatique et passe la décision à `autorisee`.
+    Renvoie l'irrigation créée, ou None si rien n'est à faire.
+    """
+    maintenant = maintenant or timezone.now()
+    decision = (
+        Decision.objects.filter(analyse__zone=zone)
+        .order_by("-date_decision", "-decision_id")
+        .first()
+    )
+    if decision is None or decision.action != "arroser" or decision.statut != "recommandee":
+        return None
+    deja_arrose = Irrigation.objects.filter(
+        zone=zone, date_debut__gte=decision.date_decision
+    ).exists()
+    if deja_arrose:
+        return None
+
+    irrigation = _creer_irrigation_automatique(zone, decision, maintenant)
+    Decision.objects.filter(pk=decision.pk).update(statut="autorisee")
+    decision.statut = "autorisee"
+    return irrigation
 
 
 def lister_irrigations(zone=None, automatique=None, statut=None, du=None, au=None):

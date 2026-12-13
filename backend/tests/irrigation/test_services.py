@@ -3,11 +3,17 @@ from datetime import timedelta
 from decimal import Decimal
 
 import pytest
+from django.conf import settings
 from django.utils import timezone
 
 from apps.analyse.services import analyser_etape
 from apps.communication.models import Message
-from apps.irrigation.services import evaluer_zone
+from apps.irrigation.models import Irrigation
+from apps.irrigation.services import (
+    activer_automatique_zone,
+    creer_irrigation_manuelle,
+    evaluer_zone,
+)
 from apps.mesures.models import Mesure
 from apps.missions.models import Etape, Mission
 
@@ -65,6 +71,69 @@ def test_decision_copie_les_seuils_de_la_zone(etape, mesures):
     etape.zone.save(update_fields=["humidite_minimum"])
     decision.refresh_from_db()
     assert decision.seuil_min_applique == Decimal("30.00")
+
+
+def _volume_attendu(duree_secondes):
+    return (
+        Decimal(str(duree_secondes)) * Decimal(str(settings.DEBIT_POMPE_ML_PAR_S))
+    ).quantize(Decimal("0.01"))
+
+
+def test_zone_automatique_declenche_l_arrosage(etape, mesures):
+    etape.zone.irrigation_auto_active = True
+    etape.zone.save(update_fields=["irrigation_auto_active"])
+    analyse = analyser_etape(etape)
+
+    decision, incident = evaluer_zone(analyse, mesures)
+
+    assert incident is None
+    assert decision.statut == "autorisee"
+    irrigation = Irrigation.objects.get(decision=decision)
+    assert irrigation.automatique is True
+    assert irrigation.utilisateur is None
+    assert irrigation.zone_id == etape.zone_id
+    assert irrigation.duree_secondes == settings.DUREE_ARROSAGE_AUTO_SECONDES
+    assert irrigation.volume_ml == _volume_attendu(irrigation.duree_secondes)
+
+
+def test_activer_automatique_arrose_la_decision_en_attente(etape, mesures):
+    analyse = analyser_etape(etape)
+    decision, _ = evaluer_zone(analyse, mesures)
+    assert decision.statut == "recommandee"
+
+    zone = etape.zone
+    zone.irrigation_auto_active = True
+    zone.save(update_fields=["irrigation_auto_active"])
+    irrigation = activer_automatique_zone(zone)
+
+    assert irrigation is not None
+    assert irrigation.automatique is True
+    assert irrigation.decision_id == decision.decision_id
+    assert irrigation.volume_ml == _volume_attendu(irrigation.duree_secondes)
+    decision.refresh_from_db()
+    assert decision.statut == "autorisee"
+    # Un second appel ne crée pas de doublon.
+    assert activer_automatique_zone(zone) is None
+
+
+def test_irrigation_manuelle_calcule_le_volume(zone_a, utilisateur):
+    irrigation = creer_irrigation_manuelle(zone_a, utilisateur, 30)
+
+    assert irrigation.volume_ml == _volume_attendu(30)
+
+
+def test_api_passage_en_auto_declenche_l_arrosage(api, etape, mesures):
+    analyse = analyser_etape(etape)
+    evaluer_zone(analyse, mesures)
+
+    reponse = api.patch(
+        f"/api/v1/zones/{etape.zone_id}/", {"irrigation_auto_active": True}, format="json"
+    )
+
+    assert reponse.status_code == 200
+    irrigation = Irrigation.objects.get(zone=etape.zone)
+    assert irrigation.automatique is True
+    assert irrigation.volume_ml == _volume_attendu(irrigation.duree_secondes)
 
 
 def test_une_lecture_invalide_refuse_l_arrosage(etape, mesures):

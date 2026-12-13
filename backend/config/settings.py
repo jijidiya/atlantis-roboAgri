@@ -150,7 +150,10 @@ CLE_ROBOT = env("CLE_ROBOT", default="12340000")   # vide = tous les appels du r
 
 DUREE_MAX_IRRIGATION_SECONDES = env.int("DUREE_MAX_IRRIGATION_SECONDES", default=300)  # RG18
 AGE_MAX_MESURE_SECONDES = env.int("AGE_MAX_MESURE_SECONDES", default=1800)
-
+# Débit de la pompe : sert à calculer volume_ml = duree_secondes × débit.
+DEBIT_POMPE_ML_PAR_S = env.float("DEBIT_POMPE_ML_PAR_S", default=16.7)
+# Durée d'une irrigation automatique (plafonnée par DUREE_MAX_IRRIGATION_SECONDES).
+DUREE_ARROSAGE_AUTO_SECONDES = env.int("DUREE_ARROSAGE_AUTO_SECONDES", default=20)
 
 # Internationalization
 # https://docs.djangoproject.com/en/6.1/topics/i18n/

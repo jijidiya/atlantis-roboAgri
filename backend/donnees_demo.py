@@ -33,6 +33,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings")
 django.setup()
 
+from django.conf import settings  # noqa: E402
 from django.contrib.auth import get_user_model  # noqa: E402
 from django.db import transaction  # noqa: E402
 from django.utils import timezone  # noqa: E402
@@ -49,7 +50,7 @@ from apps.parcelles.models import Cultiver, Culture, Parcelle, Zone  # noqa: E40
 
 DOMAINE = "demo.roboagri.cd"
 MOT_DE_PASSE = "Demo2026!"  # mot de passe de démonstration uniquement
-DEBIT_POMPE_ML_PAR_S = 16.7  # pompe d'environ 1 L/min (valeur fictive)
+DEBIT_POMPE_ML_PAR_S = settings.DEBIT_POMPE_ML_PAR_S  # valeur fictive, cf. settings.py
 
 # --------------------------------------------------------------------------
 # Données de départ
