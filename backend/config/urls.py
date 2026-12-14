@@ -25,5 +25,6 @@ urlpatterns = [
     path(API, include("apps.mesures.urls")),
     path(API, include("apps.incidents.urls")),
     path(API, include("apps.irrigation.urls")),
-    path(API, include("apps.communication.urls")),   
+    path(API, include("apps.communication.urls")),
+    path(API, include("apps.dashboard.urls")),
 ]
