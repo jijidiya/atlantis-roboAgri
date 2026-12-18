@@ -142,7 +142,7 @@ backend/
     analyse/                 # ANALYSE (modèle seulement, pas d'API)
     incidents/               # INCIDENT
     irrigation/              # DECISION, IRRIGATION
-    dashboard/               # (pas encore de modèle ni d'API)
+    dashboard/               # agrégats du tableau de bord (pas de modèle)
   tests/                   # tests transverses et d'intégration
 ```
 
@@ -167,7 +167,7 @@ Pour éviter les imports circulaires, les clés étrangères vers une autre appl
 | analyse | fait | à faire | à faire |
 | incidents | fait | **fait (lecture seule)** | à faire |
 | irrigation | fait | **fait** | partiel |
-| dashboard | sans modèle | à faire | à faire |
+| dashboard | sans modèle | **fait (`/dashboard/synthese/`)** | **fait** |
 
 > Les fonctionnalités non réalisées sont signalées ici, comme l'exige le sujet.
 
@@ -249,6 +249,14 @@ POST /api/v1/irrigations/
 ```
 
 Réponse `201` si OK, `403` avec le code `arrosage_interdit` si la mesure est invalide, le robot injoignable ou une commande identique en cours.
+
+**Synthèse du tableau de bord** (agrégats en lecture seule) :
+
+| Méthode | URL | Rôle |
+|---|---|---|
+| GET | `/api/v1/dashboard/synthese/?jours=7` | Chiffres des rapports sur la période : missions par jour, humidité moyenne et courbe horaire, recommandations, comparaison des zones |
+
+`jours` accepte 1 à 90 (7 par défaut). Les droits suivent le rôle : un `proprietaire` ne compte que ses propres données. Les moyennes d'humidité sont des textes (`"42.3"`).
 
 ### 8.5 Robot
 
@@ -363,7 +371,7 @@ Pytest crée une base `test_roboagri` temporaire : les vraies données ne sont j
 1. ~~Authentification (connexion par email, JWT)~~ : **fait**
 2. ~~Modèles et API de `communication` et `mesures` (anti-doublon)~~ : **fait**
 3. ~~Règle de décision d'irrigation et incidents~~ : **fait**
-4. **Dashboard et rapports** : endpoint `/dashboard/synthese/` à créer (actuellement les agrégats sont calculés côté frontend)
+4. ~~Dashboard et rapports : endpoint `/dashboard/synthese/`~~ : **fait** (les agrégats sont maintenant calculés en SQL côté backend)
 5. **PATCH incidents** : marquer un incident comme traité (`traite`, `gravite` à ajouter au modèle)
 6. **POST /auth/mot-de-passe/** : changement de mot de passe depuis l'interface
 7. **Détection robot hors ligne** : commande qui passe les missions `en_cours` sans activité en `non_confirmee` + incident
