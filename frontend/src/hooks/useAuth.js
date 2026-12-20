@@ -17,7 +17,9 @@ export function useConnexion() {
     onSuccess: (donnees) => {
       authStore.setSession(donnees.acces, donnees.utilisateur);
       authStore.setRefresh(donnees.rafraichissement);
-      // On amorce le cache : pas besoin de re-fetch /auth/moi/ juste après.
+            
+      queryClient.removeQueries();
+      
       queryClient.setQueryData(clesAuth.moi(), donnees.utilisateur);
     },
   });
