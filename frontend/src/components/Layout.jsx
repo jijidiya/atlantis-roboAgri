@@ -4,6 +4,7 @@ import {
   Droplets, TriangleAlert, History, ChartColumn, Settings,
   Bell, BatteryMedium, Sprout,
 } from 'lucide-react'
+import { useMoi } from '../hooks/useAuth'
 
 const liens = [
   { chemin: '/', nom: 'Tableau de bord', icone: LayoutDashboard },
@@ -18,7 +19,24 @@ const liens = [
   { chemin: '/parametres', nom: 'Paramètres', icone: Settings },
 ]
 
+const LIBELLES_ROLE = {
+  administrateur: 'Administrateur',
+  proprietaire: 'Propriétaire',
+}
+
+// « Gabriel LUKANDA » -> « GL ». Reste lisible si un des deux champs est vide.
+function initiales(prenom, nom) {
+  return `${prenom?.[0] ?? ''}${nom?.[0] ?? ''}`.toUpperCase() || '?'
+}
+
 function Layout() {
+  // Le compte connecté vient de GET /auth/moi/ (déjà chargé par RouteProtegee).
+  const moi = useMoi()
+  const utilisateur = moi.data
+  const nomComplet = utilisateur
+    ? `${utilisateur.prenom ?? ''} ${utilisateur.nom ?? ''}`.trim()
+    : '…'
+
   return (
     <div className="layout">
       <div className="sidebar-place">
@@ -50,10 +68,14 @@ function Layout() {
             <span className="batterie"><BatteryMedium size={18} /> 78 %</span>
             <Bell size={18} />
             <div className="profil">
-              <span className="avatar">MK</span>
+              <span className="avatar">
+                {initiales(utilisateur?.prenom, utilisateur?.nom)}
+              </span>
               <div>
-                <strong>Magnificat Kakanda</strong>
-                <small>Responsable</small>
+                <strong>{nomComplet}</strong>
+                <small>
+                  {LIBELLES_ROLE[utilisateur?.role] ?? utilisateur?.role ?? ''}
+                </small>
               </div>
             </div>
           </div>
