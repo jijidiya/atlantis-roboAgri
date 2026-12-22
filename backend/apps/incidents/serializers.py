@@ -1,4 +1,4 @@
-"""Sérialiseur des incidents (lecture seule)."""
+"""Sérialiseur des incidents."""
 from rest_framework import serializers
 
 from .models import Incident
@@ -10,6 +10,20 @@ class IncidentSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Incident
-        fields = ["incident_id", "type_incident", "date_incident", "mission", "mesures"]
-        read_only_fields = fields
-#Sabin est passé par là
+        fields = [
+            "incident_id",
+            "type_incident",
+            "date_incident",
+            "mission",
+            "mesures",
+            "traite",
+            "gravite",
+        ]
+        read_only_fields = [
+            "incident_id",
+            "type_incident",
+            "date_incident",
+            "mission",
+            "mesures",
+            "gravite",
+        ]
