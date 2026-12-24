@@ -2,6 +2,8 @@
 from django.db import transaction
 from rest_framework import serializers
 
+from apps.core.exceptions import AccesRefuse
+
 from .models import Etape, Mission
 
 
@@ -43,11 +45,20 @@ class MissionSerializer(serializers.ModelSerializer):
         return etapes
 
     def validate(self, donnees):
-        """RG5 : chaque zone doit appartenir à la parcelle de la mission.
+        """Contrôle de propriété de la parcelle, puis RG5.
 
-        La base ne peut pas contrôler cette règle (elle croise deux tables).
+        Un propriétaire ne peut créer une mission que sur ses parcelles ;
+        un administrateur peut cibler n'importe quelle parcelle.
+        La base ne peut pas contrôler ces règles (elles croisent deux tables).
         """
         parcelle = donnees["parcelle"]
+        utilisateur = self.context["request"].user
+        if (
+            utilisateur.role != "administrateur"
+            and parcelle.utilisateur_id != utilisateur.pk
+        ):
+            raise AccesRefuse("Cette parcelle n'appartient pas à l'utilisateur connecté.")
+
         for etape in donnees["etapes"]:
             if etape["zone"].parcelle_id != parcelle.pk:
                 raise serializers.ValidationError(

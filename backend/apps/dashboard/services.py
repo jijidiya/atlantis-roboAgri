@@ -49,15 +49,15 @@ def _decimal_texte(valeur):
 
 
 def _missions_sur_periode(utilisateur, debut, fin):
-    """Missions créées pendant la période, restreintes aux missions du user."""
+    """Missions créées pendant la période, restreintes aux parcelles du user."""
     requete = Mission.objects.filter(date_creation__gte=debut, date_creation__lt=fin)
     if utilisateur.role != "administrateur":
-        requete = requete.filter(utilisateur=utilisateur)
+        requete = requete.filter(parcelle__utilisateur=utilisateur)
     return requete
 
 
 def _mesures_valides(utilisateur, debut, fin):
-    """Lectures valides de la période, restreintes aux missions du user."""
+    """Lectures valides de la période, restreintes aux parcelles du user."""
     requete = Mesure.objects.filter(
         statut="valide",
         valeur_humidite__isnull=False,
@@ -65,7 +65,7 @@ def _mesures_valides(utilisateur, debut, fin):
         date_heure_mesure__lt=fin,
     )
     if utilisateur.role != "administrateur":
-        requete = requete.filter(etape__mission__utilisateur=utilisateur)
+        requete = requete.filter(etape__zone__parcelle__utilisateur=utilisateur)
     return requete
 
 

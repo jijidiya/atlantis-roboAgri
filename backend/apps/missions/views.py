@@ -35,9 +35,9 @@ class MissionViewSet(
         """
         requete = Mission.objects.prefetch_related("etapes").order_by("-date_creation")
 
-        # Filtrage par rôle : un proprietaire ne voit que ses propres missions.
+        # Filtrage par rôle : un proprietaire ne voit que les missions de ses parcelles.
         if self.request.user.role != "administrateur":
-            requete = requete.filter(utilisateur=self.request.user)
+            requete = requete.filter(parcelle__utilisateur=self.request.user)
 
         parcelle = self.request.query_params.get("parcelle")
         statut = self.request.query_params.get("statut")
