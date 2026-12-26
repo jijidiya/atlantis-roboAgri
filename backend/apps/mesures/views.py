@@ -26,5 +26,5 @@ class MesureViewSet(viewsets.ReadOnlyModelViewSet):
             au=lire_date(p, "au", fin=True),
         )
         if self.request.user.role != "administrateur":
-            qs = qs.filter(etape__mission__utilisateur=self.request.user)
+            qs = qs.filter(etape__zone__parcelle__utilisateur=self.request.user)
         return qs

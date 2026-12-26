@@ -223,6 +223,56 @@ def test_seuils_limites_aux_zones_du_proprietaire(api, jeux):
     assert {zone["zone_id"] for zone in reponse.data} == {jeux["moi"]["zone"].pk}
 
 
+def test_les_donnees_suivent_le_proprietaire_de_la_parcelle(
+    api, api_autre, utilisateur, autre_utilisateur
+):
+    """Une mission sur la parcelle d'un autre reste invisible pour son auteur."""
+    maintenant = timezone.now()
+    parcelle_autre = Parcelle.objects.create(
+        nom="Parcelle autre", utilisateur=autre_utilisateur
+    )
+    zone_autre = Zone.objects.create(
+        nom="Zone autre", humidite_minimum=30, humidite_maximum=70,
+        parcelle=parcelle_autre,
+    )
+    mission = Mission.objects.create(utilisateur=utilisateur, parcelle=parcelle_autre)
+    etape = Etape.objects.create(mission=mission, zone=zone_autre, numero_ordre=1)
+    message = Message.objects.create(
+        message_id="e2b2c3d4e5f60718",
+        type_message="mesure",
+        contenu={},
+        mission=mission,
+    )
+    mesure = Mesure.objects.create(
+        numero_point=1,
+        numero_lecture=1,
+        valeur_brute=2000,
+        valeur_humidite=Decimal("40.00"),
+        date_heure_mesure=maintenant,
+        statut="valide",
+        etape=etape,
+        message=message,
+    )
+    incident = Incident.objects.create(type_incident="obstacle", mission=mission)
+
+    assert identifiants(api.get("/api/v1/missions/"), "mission_id") == set()
+    assert api.get(f"/api/v1/missions/{mission.pk}/").status_code == 404
+    assert identifiants(api.get("/api/v1/mesures/"), "mesure_id") == set()
+    assert identifiants(api.get("/api/v1/incidents/"), "incident_id") == set()
+
+    assert mission.pk in identifiants(api_autre.get("/api/v1/missions/"), "mission_id")
+    assert mesure.pk in identifiants(api_autre.get("/api/v1/mesures/"), "mesure_id")
+    assert incident.pk in identifiants(api_autre.get("/api/v1/incidents/"), "incident_id")
+
+    synthese = api.get("/api/v1/dashboard/synthese/").json()
+    assert synthese["missions"]["total"] == 0
+    assert synthese["zones"] == []
+
+    synthese_autre = api_autre.get("/api/v1/dashboard/synthese/").json()
+    assert synthese_autre["missions"]["total"] == 1
+    assert [zone["zone_id"] for zone in synthese_autre["zones"]] == [zone_autre.pk]
+
+
 def test_lister_mesures_respecte_les_filtres(jeux):
     """`lister_mesures` filtre par zone, mission et statut (la vue ajoute l'isolation)."""
     mien, autre = jeux["moi"], jeux["autre"]
