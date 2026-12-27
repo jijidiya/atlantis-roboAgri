@@ -2,6 +2,7 @@
 from django.contrib.auth import get_user_model
 from rest_framework import serializers
 
+from apps.core.exceptions import RessourceIntrouvable
 from apps.parcelles.models import Zone
 
 from .models import Decision, Irrigation
@@ -51,6 +52,16 @@ class IrrigationManuelleSerializer(serializers.Serializer):
 
     def validate(self, donnees):
         requete = self.context.get("request")
+        zone = donnees.get("zone")
+        if (
+            requete is not None
+            and requete.user
+            and requete.user.is_authenticated
+            and requete.user.role != "administrateur"
+            and zone is not None
+            and zone.parcelle.utilisateur_id != requete.user.pk
+        ):
+            raise RessourceIntrouvable("Zone introuvable.")
         if requete is not None and requete.user and requete.user.is_authenticated:
             donnees["utilisateur"] = requete.user
         elif "utilisateur" not in donnees:

@@ -30,9 +30,7 @@ class IncidentViewSet(
             du=lire_date(p, "du"),
             au=lire_date(p, "au", fin=True),
         )
-
-        # Restriction par rôle : un propriétaire ne voit que ses incidents.
+        # Restriction par rôle : un proprietaire ne voit que les incidents de ses parcelles.
         if self.request.user.role != "administrateur":
-            qs = qs.filter(mission__utilisateur=self.request.user)
-
-        return qs 
+            qs = qs.filter(mission__parcelle__utilisateur=self.request.user)
+        return qs

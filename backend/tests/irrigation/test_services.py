@@ -16,6 +16,7 @@ from apps.irrigation.services import (
 )
 from apps.mesures.models import Mesure
 from apps.missions.models import Etape, Mission
+from apps.parcelles.models import Parcelle, Zone
 
 DEBUT = timezone.now() - timedelta(minutes=10)
 
@@ -134,6 +135,43 @@ def test_api_passage_en_auto_declenche_l_arrosage(api, etape, mesures):
     irrigation = Irrigation.objects.get(zone=etape.zone)
     assert irrigation.automatique is True
     assert irrigation.volume_ml == _volume_attendu(irrigation.duree_secondes)
+
+
+def test_api_irrigation_manuelle_sur_la_zone_d_un_autre_refusee(
+    api, api_admin, autre_utilisateur
+):
+    parcelle_autre = Parcelle.objects.create(nom="Autre", utilisateur=autre_utilisateur)
+    zone_autre = Zone.objects.create(
+        nom="Zone autre", humidite_minimum=30, humidite_maximum=70,
+        parcelle=parcelle_autre,
+    )
+
+    reponse = api.post(
+        "/api/v1/irrigations/",
+        {"zone": zone_autre.pk, "duree_secondes": 30},
+        format="json",
+    )
+
+    assert reponse.status_code == 404
+    assert not Irrigation.objects.filter(zone=zone_autre).exists()
+
+    reponse_admin = api_admin.post(
+        "/api/v1/irrigations/",
+        {"zone": zone_autre.pk, "duree_secondes": 30},
+        format="json",
+    )
+    assert reponse_admin.status_code == 201
+
+
+def test_api_irrigation_manuelle_sur_sa_zone(api, zone_a):
+    reponse = api.post(
+        "/api/v1/irrigations/",
+        {"zone": zone_a.pk, "duree_secondes": 30},
+        format="json",
+    )
+
+    assert reponse.status_code == 201
+    assert Irrigation.objects.filter(zone=zone_a).exists()
 
 
 def test_une_lecture_invalide_refuse_l_arrosage(etape, mesures):
