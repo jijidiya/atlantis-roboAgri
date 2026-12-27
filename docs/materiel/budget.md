@@ -1,7 +1,7 @@
 # Suivi des dépenses — RoboAgri-Kin « Atlantis »
 
 Projet de Programmation III · L3 Sciences Informatiques · Université Catholique du Congo
-Dernière mise à jour : 14/11/2026
+Dernière mise à jour : 10/12/2026
 
 ## Règles de suivi
 
@@ -20,7 +20,7 @@ Dernière mise à jour : 14/11/2026
 | 03/11/2026 | 15.00 | Module L298N ×2 | Binôme A |
 | 03/11/2026 | 10.00 | Capteur HC-SR04 x2 | Binôme A |
 | 03/11/2026 | 10.00 | Capteur d'humidité résistif x2 | Binôme A |
-| 03/11/2026 | 5.00 | Servomoteur SG90 x2 | Binôme A |
+| 03/11/2026 | 10.00 | Servomoteur SG90 x2 | Binôme A |
 | 03/11/2026 | 3.50 | Alimentation & Interrupteur | Binôme A |
 | 03/11/2026 | 5.00 | Breadboard 830 points | Binôme A |
 | 03/11/2026 | 5.00 | Lot de résistance | Binôme A |
@@ -34,16 +34,16 @@ Dernière mise à jour : 14/11/2026
 | 12/11/2026 | 1.09 | Ruban adhésif double face 2x | Binôme A |
 | 13/11/2026 | 1.96 | Fer à souder + étain 1m | Binôme A |
 | 14/11/2026 | 3.04 | Marqueur indélébile x2 | Binôme A |
-
+| 10/12/2026 | 10.00 | Capteur d'humidité capacitif | Binôme A |
 
 ## 2. Récapitulatif
 
 | Élément | Montant (USD) |
 |---|---|
-Frais de transport | 10.29 |
-| Total dépensé | 142,87 |
+Frais de transport | 15.29 |
+| Total dépensé | 162,87 |
 | Budget indicatif du prototype | 200  |
-| Reste disponible | 57,13 |
+| Reste disponible | 37,13 |
 
 ## 3. Répartition par poste
 

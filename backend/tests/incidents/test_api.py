@@ -1,4 +1,4 @@
-"""Tests des incidents : API en lecture seule et service de signalement (RG11)."""
+"""Tests des incidents : API et service de signalement (RG11)."""
 from apps.incidents import services
 from apps.incidents.models import Incident
 from apps.parcelles.models import Parcelle
@@ -75,3 +75,40 @@ def test_signaler_incident_sans_mission(api_admin, mesure):
 
     assert incident.mission is None
     assert api_admin.get(f"/api/v1/incidents/{incident.pk}/").status_code == 200
+
+
+def test_modifier_statut_incident_avec_patch(api, mission):
+    incident = Incident.objects.create(
+        type_incident="obstacle",
+        mission=mission,
+    )
+
+    reponse = api.patch(
+        f"/api/v1/incidents/{incident.pk}/",
+        {"traite": True},
+        format="json",
+    )
+
+    assert reponse.status_code == 200
+
+    incident.refresh_from_db()
+    assert incident.traite is True
+
+
+def test_gravite_incident_est_en_lecture_seule(api, mission):
+    incident = Incident.objects.create(
+        type_incident="obstacle",
+        mission=mission,
+        gravite="moyenne",
+    )
+
+    reponse = api.patch(
+        f"/api/v1/incidents/{incident.pk}/",
+        {"gravite": "critique"},
+        format="json",
+    )
+
+    assert reponse.status_code == 200
+
+    incident.refresh_from_db()
+    assert incident.gravite == "moyenne"
