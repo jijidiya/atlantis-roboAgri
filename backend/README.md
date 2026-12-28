@@ -372,11 +372,11 @@ Pytest crée une base `test_roboagri` temporaire : les vraies données ne sont j
 2. ~~Modèles et API de `communication` et `mesures` (anti-doublon)~~ : **fait**
 3. ~~Règle de décision d'irrigation et incidents~~ : **fait**
 4. ~~Dashboard et rapports : endpoint `/dashboard/synthese/`~~ : **fait** (les agrégats sont maintenant calculés en SQL côté backend)
-5. **PATCH incidents** : marquer un incident comme traité (`traite`, `gravite` à ajouter au modèle)
+5. ~~PATCH incidents : marquer un incident comme traité (`traite`, `gravite` à ajouter au modèle)~~**fait**
 6. **POST /auth/mot-de-passe/** : changement de mot de passe depuis l'interface
-7. **Détection robot hors ligne** : commande qui passe les missions `en_cours` sans activité en `non_confirmee` + incident
-8. **TimescaleDB effectif** pour les mesures (hypertable)
-9. **Docker Compose** : même environnement pour toutes les machines
+7. ~~Détection robot hors ligne : commande qui passe les missions `en_cours` sans activité en `non_confirmee` + incident~~**fait**
+8. ~~TimescaleDB effectif pour les mesures (hypertable)~~
+9. ~~Docker Compose : même environnement pour toutes les machines~~
 10. **MQTT** : squelette prévu, non branché
 
 ---

@@ -2,6 +2,11 @@
 
 Les transitions sont centralisées ici (architecture.pdf §4.1).
 """
+from datetime import timedelta
+
+from django.conf import settings
+from django.db import transaction
+from django.db.models import Max
 from django.utils import timezone
 
 from apps.core.exceptions import RessourceIntrouvable, TransitionInterdite
@@ -38,6 +43,41 @@ def changer_statut(mission, nouveau, maintenant=None):
 def appliquer_etat_robot(mission, etat, maintenant=None):
     """Applique un état annoncé par le robot (en_cours, terminee, interrompue)."""
     return changer_statut(mission, etat, maintenant)
+
+
+def marquer_missions_non_confirmees(maintenant=None, delai_secondes=None):
+    """Passe en `non_confirmee` les missions `en_cours` sans activité (RG, §4.4).
+
+    L'activité est le dernier message reçu pour la mission, ou à défaut sa
+    date de début. Une mission sans activité depuis le délai (10 cycles
+    d'interrogation, 30 s par défaut) passe à `non_confirmee` et reçoit sa date de fin.
+    Renvoie la liste des missions modifiées : l'incident est signalé par
+    l'orchestrateur (`communication`), pas ici (architecture §3.3).
+    """
+    maintenant = maintenant or timezone.now()
+    if delai_secondes is None:
+        delai_secondes = getattr(settings, "DELAI_SILENCE_MISSION_SECONDES", 30)
+    limite = maintenant - timedelta(seconds=delai_secondes)
+
+    with transaction.atomic():
+        missions_candidates = (
+            Mission.objects.filter(statut="en_cours")
+            .annotate(dernier_message=Max("messages__date_heure"))
+        )
+        a_marquer = []
+        for mission in missions_candidates:
+            debut = mission.date_debut or mission.date_creation
+            activite = max(debut, mission.dernier_message) if mission.dernier_message else debut
+            if activite <= limite:
+                a_marquer.append(mission.pk)
+        if not a_marquer:
+            return []
+        # FOR UPDATE ne peut pas être combiné avec GROUP BY : on verrouille
+        # les missions retenues dans une requête séparée.
+        return [
+            changer_statut(mission, "non_confirmee", maintenant)
+            for mission in Mission.objects.select_for_update().filter(pk__in=a_marquer)
+        ]
 
 
 def mission_suivante():

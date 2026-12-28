@@ -150,6 +150,8 @@ CLE_ROBOT = env("CLE_ROBOT", default="12340000")   # vide = tous les appels du r
 
 DUREE_MAX_IRRIGATION_SECONDES = env.int("DUREE_MAX_IRRIGATION_SECONDES", default=300)  # RG18
 AGE_MAX_MESURE_SECONDES = env.int("AGE_MAX_MESURE_SECONDES", default=1800)
+# Règle du silence (architecture §4.4) : 10 cycles d'interrogation de 3 s = 30 s.
+DELAI_SILENCE_MISSION_SECONDES = env.int("DELAI_SILENCE_MISSION_SECONDES", default=30)
 # Débit de la pompe : sert à calculer volume_ml = duree_secondes × débit.
 DEBIT_POMPE_ML_PAR_S = env.float("DEBIT_POMPE_ML_PAR_S", default=16.7)
 # Durée d'une irrigation automatique (plafonnée par DUREE_MAX_IRRIGATION_SECONDES).

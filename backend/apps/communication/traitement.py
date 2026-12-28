@@ -84,6 +84,26 @@ def traiter_message(donnees, maintenant=None) -> ResultatTraitement:
         return ResultatTraitement(False, message.message_id, incidents=[incident.pk])
 
 
+def detecter_missions_hors_ligne(maintenant=None, delai_secondes=None):
+    """Passe les missions sans activité à `non_confirmee` et signale l'incident.
+
+    Règle du silence (architecture §4.4, protocole 6.6) : une mission `en_cours`
+    sans aucun message depuis le délai passe à `non_confirmee`. L'incident
+    `perte_communication` est créé ici, comme pour tout incident signalé par
+    l'application (§3.3). Renvoie la liste des missions modifiées.
+    """
+    maintenant = maintenant or timezone.now()
+    with transaction.atomic():
+        missions = missions_services.marquer_missions_non_confirmees(
+            maintenant=maintenant, delai_secondes=delai_secondes
+        )
+        for mission in missions:
+            incidents_services.signaler_incident(
+                "perte_communication", mission=mission, date_incident=maintenant
+            )
+    return missions
+
+
 def _traiter_mesure(message, enregistre, mission, maintenant):
     """Enregistrer les mesures, les analyser, puis décider (chaîne 6.1)."""
     etape = missions_services.trouver_etape(mission, message.etape)
