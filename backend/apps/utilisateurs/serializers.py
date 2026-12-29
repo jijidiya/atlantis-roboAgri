@@ -1,4 +1,7 @@
 """Sérialiseurs de l'API d'authentification."""
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError as DjangoValidationError
+
 from rest_framework import serializers
 from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.serializers import TokenRefreshSerializer
@@ -7,9 +10,7 @@ from apps.core.exceptions import NonAuthentifie
 
 
 class ConnexionSerializer(serializers.Serializer):
-    # Le modèle Utilisateur utilise l'e-mail comme identifiant de connexion.
     email = serializers.EmailField(required=False)
-    # Alias accepté : api-frontend-backend.pdf §3 nomme ce champ « nom_utilisateur ».
     nom_utilisateur = serializers.EmailField(required=False)
     mot_de_passe = serializers.CharField(write_only=True, trim_whitespace=False)
 
@@ -29,7 +30,6 @@ class RafraichissementSerializer(serializers.Serializer):
         try:
             serializer.is_valid(raise_exception=True)
         except TokenError:
-            # Jeton falsifié, expiré ou mal formé : 401 (et non une erreur 500).
             raise NonAuthentifie("Jeton de rafraîchissement invalide ou expiré.")
         resultat = serializer.validated_data
         return {
@@ -47,11 +47,8 @@ class UtilisateurConnecteSerializer(serializers.Serializer):
 
 
 class ProfilModificationSerializer(serializers.ModelSerializer):
-    """Modification du profil par l'utilisateur lui-même.
+    """Modification du profil par l'utilisateur lui-même."""
 
-    Champs volontairement restreints : ni rôle, ni actif, ni mot de passe
-    (le mot de passe a un endpoint dédié à venir).
-    """
     class Meta:
         from django.contrib.auth import get_user_model
         model = get_user_model()
@@ -64,3 +61,37 @@ class ProfilModificationSerializer(serializers.ModelSerializer):
         if qs.exists():
             raise serializers.ValidationError("Cette adresse e-mail est déjà utilisée.")
         return valeur
+
+
+class ChangementMotDePasseSerializer(serializers.Serializer):
+    """Validation du changement de mot de passe."""
+
+    ancien_mot_de_passe = serializers.CharField(
+        write_only=True,
+        trim_whitespace=False
+    )
+
+    nouveau_mot_de_passe = serializers.CharField(
+        write_only=True,
+        trim_whitespace=False
+    )
+
+    def validate(self, donnees):
+        utilisateur = self.context["request"].user
+
+        if not utilisateur.check_password(donnees["ancien_mot_de_passe"]):
+            raise serializers.ValidationError({
+                "ancien_mot_de_passe": "L'ancien mot de passe est incorrect."
+            })
+
+        try:
+            validate_password(
+                donnees["nouveau_mot_de_passe"],
+                user=utilisateur
+            )
+        except DjangoValidationError as erreur:
+            raise serializers.ValidationError({
+                "nouveau_mot_de_passe": erreur.messages
+            })
+
+        return donnees
