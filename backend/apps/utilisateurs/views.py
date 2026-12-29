@@ -6,6 +6,7 @@ from rest_framework.views import APIView
 
 from . import services
 from .serializers import (
+    ChangementMotDePasseSerializer,
     ConnexionSerializer,
     ProfilModificationSerializer,
     RafraichissementSerializer,
@@ -17,10 +18,7 @@ class ConnexionAPIView(APIView):
     """POST /auth/connexion/ -> jetons d'accès et de rafraîchissement."""
 
     serializer_class = ConnexionSerializer
-
     permission_classes = [AllowAny]
-    # Aucune authentification : un ancien jeton expiré dans l'en-tête ne doit pas
-    # faire échouer la connexion (DRF le vérifierait avant d'entrer dans la vue).
     authentication_classes = []
 
     def post(self, request):
@@ -43,10 +41,7 @@ class RafraichissementAPIView(APIView):
     """POST /auth/rafraichir/ -> nouveau jeton d'accès."""
 
     serializer_class = RafraichissementSerializer
-
     permission_classes = [AllowAny]
-    # Le frontend envoie ici son jeton d'accès EXPIRÉ : il ne faut pas le contrôler,
-    # sinon le rafraîchissement serait toujours refusé en 401.
     authentication_classes = []
 
     def post(self, request):
@@ -54,11 +49,11 @@ class RafraichissementAPIView(APIView):
         entree.is_valid(raise_exception=True)
         return Response(entree.validated_data, status=status.HTTP_200_OK)
 
+
 class MoiAPIView(APIView):
-    """GET /auth/moi/ : profil courant. PATCH /auth/moi/ : modifier prenom/nom/email."""
+    """GET/PATCH /auth/moi/ : consulter ou modifier le profil courant."""
 
     serializer_class = UtilisateurConnecteSerializer
-
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
@@ -71,3 +66,27 @@ class MoiAPIView(APIView):
         serializer.is_valid(raise_exception=True)
         serializer.save()
         return Response(UtilisateurConnecteSerializer(request.user).data)
+
+
+class ChangementMotDePasseAPIView(APIView):
+    """POST /auth/mot-de-passe/ : changer le mot de passe."""
+
+    serializer_class = ChangementMotDePasseSerializer
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        serializer = ChangementMotDePasseSerializer(
+            data=request.data,
+            context={"request": request}
+        )
+        serializer.is_valid(raise_exception=True)
+
+        request.user.set_password(
+            serializer.validated_data["nouveau_mot_de_passe"]
+        )
+        request.user.save()
+
+        return Response(
+            {"message": "Mot de passe modifié avec succès."},
+            status=status.HTTP_200_OK
+        )
