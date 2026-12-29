@@ -120,6 +120,15 @@ python manage.py runserver
 | http://127.0.0.1:8000/api/redoc/ | **ReDoc** (documentation lisible) |
 | http://127.0.0.1:8000/api/schema/ | Schéma OpenAPI brut (YAML) |
 
+### 5.1 Détection robot hors ligne (automatique dans le serveur)
+
+Pour que les missions `en_cours` sans message depuis 30 s passent seules en `non_confirmee` (architecture §4.4), le serveur Django lance un thread de fond au démarrage. Il exécute la détection toutes les 10 s, sans tâche planifiée ni script séparé : il suffit que `python manage.py runserver` (ou le serveur de production) tourne.
+
+- Réglages dans `backend/.env` (facultatifs) : `DETECTION_HORS_LIGNE_AUTOMATIQUE=True`, `INTERVALLE_DETECTION_HORS_LIGNE_SECONDES=10`.
+- Journal : la console du serveur affiche une ligne quand une mission passe à `non_confirmee` (et les erreurs éventuelles).
+- Le thread ne démarre pas pour `migrate`, `shell`, les tests, etc.
+- Lancer la commande à la main une fois : `cd backend` puis `venv\Scripts\python.exe manage.py detecter_robots_hors_ligne`.
+
 ---
 
 ## 6. Structure
@@ -264,7 +273,7 @@ Le robot s'authentifie avec un jeton statique dans l'en-tête **`X-Cle-Robot`** 
 
 | Méthode | URL | Rôle |
 |---|---|---|
-| GET | `/api/v1/robot/mission-suivante/` | Prochaine mission planifiée (204 s'il n'y en a pas) |
+| GET | `/api/v1/robot/mission-suivante/` | Prochaine mission planifiée (204 s'il n'y en a pas). Les missions d'un utilisateur partent dans l'ordre chronologique ; entre utilisateurs, le robot sert à tour de rôle celui qui attend depuis le plus longtemps, pour qu'un utilisateur avec plusieurs missions n'en bloque pas un autre. |
 | POST | `/api/v1/robot/messages/` | Envoyer un message (mesure, état, incident) |
 
 Un **seul** endpoint `POST /robot/messages/` accepte les 3 types de messages, distingués par le champ `type`. Format détaillé dans `docs/protocole-communication.md`. Réponse `deja_recu: true` si le `message_id` a déjà été traité (anti-doublon, RG10).
@@ -374,7 +383,7 @@ Pytest crée une base `test_roboagri` temporaire : les vraies données ne sont j
 4. ~~Dashboard et rapports : endpoint `/dashboard/synthese/`~~ : **fait** (les agrégats sont maintenant calculés en SQL côté backend)
 5. ~~PATCH incidents : marquer un incident comme traité (`traite`, `gravite` à ajouter au modèle)~~**fait**
 6. **POST /auth/mot-de-passe/** : changement de mot de passe depuis l'interface
-7. ~~Détection robot hors ligne : commande qui passe les missions `en_cours` sans activité en `non_confirmee` + incident~~**fait**
+7. ~~Détection robot hors ligne : commande qui passe les missions `Planifée` sans activité en `non_confirmee` + incident~~**fait**
 8. ~~TimescaleDB effectif pour les mesures (hypertable)~~
 9. ~~Docker Compose : même environnement pour toutes les machines~~
 10. **MQTT** : squelette prévu, non branché

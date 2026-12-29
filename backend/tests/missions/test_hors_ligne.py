@@ -21,8 +21,8 @@ def _mission_en_cours(utilisateur, parcelle, debut):
     return Mission.objects.create(
         utilisateur=utilisateur,
         parcelle=parcelle,
-        statut="en_cours",
-        date_debut=debut,
+        statut="planifiee",
+        date_creation=debut,
     )
 
 
@@ -54,7 +54,7 @@ def test_mission_avec_message_recent_reste_en_cours(utilisateur, parcelle, maint
     assert marquer_missions_non_confirmees(maintenant=maintenant) == []
 
     mission.refresh_from_db()
-    assert mission.statut == "en_cours"
+    assert mission.statut == "planifiee"
 
 
 def test_mission_avec_message_ancien_passe_a_non_confirmee(utilisateur, parcelle, maintenant):
@@ -72,12 +72,12 @@ def test_mission_qui_vient_de_demarrer_reste_en_cours(utilisateur, parcelle, mai
 
     assert marquer_missions_non_confirmees(maintenant=maintenant) == []
     mission.refresh_from_db()
-    assert mission.statut == "en_cours"
+    assert mission.statut == "planifiee"
 
 
 def test_missions_d_un_autre_statut_ne_changent_pas(utilisateur, parcelle, maintenant):
     debut = maintenant - timedelta(seconds=120)
-    for statut in ("planifiee", "terminee", "interrompue", "non_confirmee"):
+    for statut in ("terminee", "interrompue", "non_confirmee"):
         Mission.objects.create(
             utilisateur=utilisateur,
             parcelle=parcelle,
@@ -120,7 +120,7 @@ def test_commande_detecter_robots_hors_ligne(utilisateur, parcelle):
     ancienne.refresh_from_db()
     assert ancienne.statut == "non_confirmee"
     assert Incident.objects.filter(mission=ancienne, type_incident="perte_communication").count() == 1
-    assert Mission.objects.filter(statut="en_cours").count() == 1
+    assert Mission.objects.filter(statut="planifiee").count() == 1
 
     # Deuxième passage : rien à faire, pas de nouvel incident.
     call_command("detecter_robots_hors_ligne")

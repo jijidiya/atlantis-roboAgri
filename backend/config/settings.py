@@ -152,6 +152,14 @@ DUREE_MAX_IRRIGATION_SECONDES = env.int("DUREE_MAX_IRRIGATION_SECONDES", default
 AGE_MAX_MESURE_SECONDES = env.int("AGE_MAX_MESURE_SECONDES", default=1800)
 # Règle du silence (architecture §4.4) : 10 cycles d'interrogation de 3 s = 30 s.
 DELAI_SILENCE_MISSION_SECONDES = env.int("DELAI_SILENCE_MISSION_SECONDES", default=30)
+DELAI_INTERROMPUE_MISSION_SECONDES = env.int(
+    "DELAI_INTERROMPUE_MISSION_SECONDES", default=300
+)
+# Détection automatique dans le serveur Django (thread de fond, sans tâche planifiée).
+DETECTION_HORS_LIGNE_AUTOMATIQUE = env.bool("DETECTION_HORS_LIGNE_AUTOMATIQUE", default=True)
+INTERVALLE_DETECTION_HORS_LIGNE_SECONDES = env.int(
+    "INTERVALLE_DETECTION_HORS_LIGNE_SECONDES", default=10
+)
 # Débit de la pompe : sert à calculer volume_ml = duree_secondes × débit.
 DEBIT_POMPE_ML_PAR_S = env.float("DEBIT_POMPE_ML_PAR_S", default=16.7)
 # Durée d'une irrigation automatique (plafonnée par DUREE_MAX_IRRIGATION_SECONDES).
@@ -181,5 +189,16 @@ STATIC_URL = 'static/'
 MAILERS = {
     'default': {
         'BACKEND': 'django.core.mail.backends.console.EmailBackend',
+    },
+}
+
+
+# Journal de la surveillance automatique des missions (affiché dans la console du serveur).
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "handlers": {"console": {"class": "logging.StreamHandler"}},
+    "loggers": {
+        "apps.communication.surveillance": {"handlers": ["console"], "level": "INFO"},
     },
 }
