@@ -84,6 +84,31 @@ def traiter_message(donnees, maintenant=None) -> ResultatTraitement:
         return ResultatTraitement(False, message.message_id, incidents=[incident.pk])
 
 
+def detecter_missions_hors_ligne(maintenant=None, delai_secondes=None):
+    """Détecte les robots hors ligne et met à jour les missions concernées.
+
+    - une mission `planifiee` sans activité depuis le délai (30 s par défaut)
+      passe à `non_confirmee` ;
+    - une mission `en_cours` sans activité depuis 5 minutes passe à
+      `interrompue`.
+    Un incident `perte_communication` est créé pour chaque mission modifiée.
+    Renvoie la liste des missions modifiées.
+    """
+    maintenant = maintenant or timezone.now()
+    with transaction.atomic():
+        missions = missions_services.marquer_missions_non_confirmees(
+            maintenant=maintenant, delai_secondes=delai_secondes
+        )
+        missions = list(missions) + list(
+            missions_services.marquer_missions_interrompues(maintenant=maintenant)
+        )
+        for mission in missions:
+            incidents_services.signaler_incident(
+                "perte_communication", mission=mission, date_incident=maintenant
+            )
+    return missions
+
+
 def _traiter_mesure(message, enregistre, mission, maintenant):
     """Enregistrer les mesures, les analyser, puis décider (chaîne 6.1)."""
     etape = missions_services.trouver_etape(mission, message.etape)
