@@ -13,6 +13,7 @@ import Historique from './pages/Historique'
 import Rapports from './pages/Rapports'
 import Parametres from './pages/Parametres'
 import './App.css'
+import DetailMission from './pages/DetailMission'
 
 function App() {
   return (
@@ -25,6 +26,7 @@ function App() {
           <Route path="/carte" element={<Carte />} />
           <Route path="/parcelles" element={<Parcelles />} />
           <Route path="/missions" element={<Missions />} />
+         <Route path="/missions/:id" element={<DetailMission />} />
           <Route path="/capteurs" element={<Capteurs />} />
           <Route path="/irrigation" element={<Irrigation />} />
           <Route path="/incidents" element={<Incidents />} />

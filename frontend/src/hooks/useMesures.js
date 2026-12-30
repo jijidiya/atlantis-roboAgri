@@ -11,17 +11,18 @@ export const clesMesures = {
  * polling : true pendant une mission active -> refresh toutes les 3 s.
  * Securite : depend de services.lister_mesures cote backend (filtre user a verifier).
  */
-export function useMesures({ mission, zone, statut, du, au, toutes = false, polling = false } = {}) {
+export function useMesures({ mission, zone, statut, du, au, limite, toutes = false, polling = false } = {}) {
   const params = new URLSearchParams();
   if (mission) params.set('mission', mission);
   if (zone) params.set('zone', zone);
   if (statut) params.set('statut', statut);
   if (du) params.set('du', du);
   if (au) params.set('au', au);
+  if (limite) params.set('page_size', limite);
   const suffixe = params.toString() ? `?${params}` : '';
 
   return useQuery({
-    queryKey: clesMesures.liste({ mission, zone, statut, du, au }),
+    queryKey: clesMesures.liste({ mission, zone, statut, du, au, limite, toutes }),
     queryFn: () => api.get(`/mesures/${suffixe}`),
     enabled: Boolean(mission || zone || toutes),
     refetchInterval: polling ? 3000 : false,

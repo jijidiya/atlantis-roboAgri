@@ -3,6 +3,8 @@ import EtatVide from '../components/EtatVide';
 import StatusBadge from '../components/StatusBadge';
 import { useParcelles } from '../hooks/useParcelles';
 import { useZones } from '../hooks/useZones';
+import { Link } from 'react-router-dom';
+import { Eye } from 'lucide-react';
 import {
   useMissions,
   useCreerMission,
@@ -62,9 +64,7 @@ function LigneMission({ mission, nomParcelle }) {
           Interrompre
         </button>
       </>
-    ) : (
-      <span className="badge">—</span>
-    );
+    ) : null;
 
   return (
     <tr>
@@ -76,7 +76,15 @@ function LigneMission({ mission, nomParcelle }) {
       <td>{formatDate(mission.date_debut ?? mission.date_creation)}</td>
       <td>{pct} % · {faits} / {total} étapes</td>
       <td><StatusBadge statut={LIBELLES_STATUT[mission.statut] ?? mission.statut} /></td>
-      <td>{actions}</td>
+      <td>
+        <div className="actions-ligne">
+          {actions}
+          <Link className="bouton-lien" to={`/missions/${mission.mission_id}`}>
+            <Eye size={14} />
+            Voir le détail
+          </Link>
+        </div>
+      </td>
     </tr>
   );
 }
