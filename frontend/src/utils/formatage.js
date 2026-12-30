@@ -51,3 +51,27 @@ export function etatZone(humidite, zone) {
   if (humidite > max) return { label: 'Humide', classe: 'badge rouge' };
   return { label: 'Optimal', classe: 'badge vert' };
 }
+
+
+
+export const LIBELLES_STATUT_MISSION = {
+  planifiee: 'Planifiée',
+  en_cours: 'En cours',
+  terminee: 'Terminée',
+  interrompue: 'Interrompue',
+  non_confirmee: 'Non confirmée',
+};
+
+export const LIBELLES_STATUT_ETAPE = {
+  planifiee: 'Planifiée',
+  en_cours: 'En cours',
+  terminee: 'Terminée',
+  interrompue: 'Interrompue',
+};
+
+export const LIBELLES_INCIDENT = {
+  obstacle: 'Obstacle',
+  capteur_defaillant: 'Capteur défaillant',
+  perte_communication: 'Perte de communication',
+  mesure_invalide: 'Mesure invalide',
+};
