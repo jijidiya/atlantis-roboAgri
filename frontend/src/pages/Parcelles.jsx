@@ -3,6 +3,8 @@ import EtatVide from '../components/EtatVide';
 import { useParcelles } from '../hooks/useParcelles';
 import { useMesuresRecentes } from '../hooks/useMesures';
 import { etatRequete } from '../hooks/etatRequete';
+import { Link } from 'react-router-dom';
+import { Eye } from 'lucide-react';
 import {
   formaterSuperficie,
   formaterPourcentage,
@@ -158,6 +160,7 @@ export default function Parcelles() {
                 <th>Surface</th>
                 <th>Humidité</th>
                 <th>État</th>
+                <th>Détail</th>
               </tr>
             </thead>
             <tbody>
@@ -178,6 +181,12 @@ export default function Parcelles() {
                     <td>{formaterSuperficie(z.superficie)}</td>
                     <td>{formaterPourcentage(h)}</td>
                     <td><span className={etatZ.classe}>{etatZ.label}</span></td>
+                    <td>
+                      <Link className="bouton-lien" to={`/parcelles/${z.parcelleId}`}>
+                        <Eye size={14} />
+                        Voir la parcelle
+                      </Link>
+                    </td>
                   </tr>
                 );
               })}

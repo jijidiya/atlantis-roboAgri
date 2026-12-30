@@ -135,3 +135,38 @@ input:focus, select:focus { outline: 2px solid var(--vert-clair); border-color: 
   .profil div { display: none; }
   .titre-ligne { flex-direction: column; gap: 12px; }
 }
+
+/* Lien présenté comme un bouton (ex. « Voir le détail », « Retour ») */
+.actions-ligne {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.bouton-lien {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border: 1px solid #1f6b43;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #1f6b43;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.15s, color 0.15s;
+}
+
+.bouton-lien:hover {
+  background: #1f6b43;
+  color: #ffffff;
+}
+
+.bouton-lien:focus-visible {
+  outline: 3px solid rgba(31, 107, 67, 0.35);
+  outline-offset: 2px;
+}
