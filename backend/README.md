@@ -122,12 +122,14 @@ python manage.py runserver
 
 ### 5.1 Détection robot hors ligne (automatique dans le serveur)
 
-Pour que les missions `en_cours` sans message depuis 30 s passent seules en `non_confirmee` (architecture §4.4), le serveur Django lance un thread de fond au démarrage. Il exécute la détection toutes les 10 s, sans tâche planifiée ni script séparé : il suffit que `python manage.py runserver` (ou le serveur de production) tourne.
+La règle du silence (architecture §4.4) est appliquée par le serveur lui-même. Au démarrage, Django lance un thread de fond qui exécute la détection toutes les 10 s, sans tâche planifiée ni script séparé : il suffit que `python manage.py runserver` (ou le serveur de production) tourne.
 
-- Réglages dans `backend/.env` (facultatifs) : `DETECTION_HORS_LIGNE_AUTOMATIQUE=True`, `INTERVALLE_DETECTION_HORS_LIGNE_SECONDES=10`.
-- Journal : la console du serveur affiche une ligne quand une mission passe à `non_confirmee` (et les erreurs éventuelles).
-- Le thread ne démarre pas pour `migrate`, `shell`, les tests, etc.
-- Lancer la commande à la main une fois : `cd backend` puis `venv\Scripts\python.exe manage.py detecter_robots_hors_ligne`.
+- **Effet de la détection** :
+  - une mission `planifiee` sans activité du robot depuis 30 s (10 cycles de 3 s) passe à `non_confirmee` ;
+  - une mission `en_cours` sans activité depuis 5 min passe à `interrompue`.
+  - Pour chaque mission modifiée, un incident `perte_communication` est créé.
+- **Processus concerné** : le thread tourne seulement dans le processus qui répond aux requêtes HTTP (`runserver` avec auto-rechargement ou `--noreload`, ou serveur de production). Il ne démarre pas pour `migrate`, `shell`, les tests, etc.
+- **Réglages dans `backend/.env`** (facultatifs) : `DETECTION_HORS_LIGNE_AUTOMATIQUE=True` (mettre `False` pour désactiver), `INTERVALLE_DETECTION_HORS_LIGNE_SECONDES=10`, `DELAI_SILENCE_MISSION_SECONDES=30`, `DELAI_INTERROMPUE_MISSION_SECONDES=300`.
 
 ---
 
