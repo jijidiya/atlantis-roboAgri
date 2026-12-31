@@ -135,3 +135,14 @@ input:focus, select:focus { outline: 2px solid var(--vert-clair); border-color: 
   .profil div { display: none; }
   .titre-ligne { flex-direction: column; gap: 12px; }
 }
+
+/* Carte Leaflet : sans hauteur explicite, la carte est invisible */
+.carte-leaflet {
+  position: relative;
+  z-index: 0;
+  height: 460px;
+  width: 100%;
+  margin-top: 12px;
+  border-radius: 12px;
+  overflow: hidden;
+}

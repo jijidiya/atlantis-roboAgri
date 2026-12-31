@@ -1,80 +1,124 @@
-import { useState } from 'react'
+import { Fragment, useEffect, useMemo, useState } from 'react'
+import {
+  CircleMarker,
+  GeoJSON,
+  MapContainer,
+  TileLayer,
+  Tooltip,
+  useMap,
+} from 'react-leaflet'
+import 'leaflet/dist/leaflet.css'
+import EtatVide from '../components/EtatVide'
+import { useParcelles } from '../hooks/useParcelles'
+import { useMesuresRecentes } from '../hooks/useMesures'
+import { etatRequete } from '../hooks/etatRequete'
+import { etatZone, formaterPourcentage, humiditeParZone } from '../utils/formatage'
 
-const zonesInitiales = [
-  {
-    id: 'A',
-    nom: 'Zone A · Maïs',
-    humidite: 42,
-    etat: 'Optimal',
-    couleur: '#1f6b43',
-    points: '60,60 260,40 300,200 80,230',
-  },
-  {
-    id: 'B',
-    nom: 'Zone B · Tomates',
-    humidite: 21,
-    etat: 'Sec',
-    couleur: '#d98a1f',
-    points: '330,50 540,70 520,200 320,180',
-  },
-  {
-    id: 'C',
-    nom: 'Zone C · Manioc',
-    humidite: 56,
-    etat: 'Optimal',
-    couleur: '#1f6b43',
-    points: '300,230 520,230 540,340 280,350',
-  },
-]
+const CENTRE_PAR_DEFAUT = [-4.32, 15.31] // Kinshasa, tant qu'aucune donnée n'est chargée
+const VERT = '#1f6b43'
+const ROUGE = '#c44a3b'
+const GRIS = '#8a8f98'
 
-const robot = { x: 170, y: 130 }
+// Couleur d'une zone à partir de l'état calculé par etatZone().
+function couleurEtat(etat) {
+  if (etat.classe.includes('vert')) return VERT
+  if (etat.classe.includes('rouge')) return ROUGE
+  return GRIS
+}
 
-const incidents = [
-  { id: 1, zone: 'B', titre: 'Humidité faible', x: 420, y: 125, type: 'critique' },
-  { id: 2, zone: 'C', titre: 'Obstacle détecté', x: 400, y: 290, type: 'attention' },
-]
+// Position [latitude, longitude] d'une parcelle, ou null si elle n'est pas renseignée.
+function positionParcelle(p) {
+  if (p.latitude == null || p.longitude == null) return null
+  const lat = Number(p.latitude)
+  const lon = Number(p.longitude)
+  return Number.isFinite(lat) && Number.isFinite(lon) ? [lat, lon] : null
+}
+
+// Seuls les polygones sont dessinés (pas de points ni de lignes).
+function contourValide(geometrie) {
+  return (
+    (geometrie?.type === 'Polygon' || geometrie?.type === 'MultiPolygon') &&
+    Array.isArray(geometrie.coordinates)
+  )
+}
+
+// GeoJSON stocke [longitude, latitude] ; Leaflet attend [latitude, longitude].
+function pointsContour(geometrie) {
+  const aplatir = (c) => (typeof c[0] === 'number' ? [c] : c.flatMap(aplatir))
+  return aplatir(geometrie.coordinates).map(([lon, lat]) => [lat, lon])
+}
+
+// Recadre la carte sur une liste de points [latitude, longitude].
+function AjusterVue({ cible }) {
+  const map = useMap()
+  useEffect(() => {
+    if (cible.length === 0) return
+    if (cible.length === 1) {
+      map.setView(cible[0], 16)
+    } else {
+      map.fitBounds(cible, { padding: [30, 30], maxZoom: 18 })
+    }
+  }, [map, cible])
+  return null
+}
 
 export default function Carte() {
-  const [zones, setZones] = useState(zonesInitiales)
-  const [choisie, setChoisie] = useState(null)
+  const parcellesQuery = useParcelles()
+  // 100 = maximum accepté par le backend pour une page de mesures.
+  const mesuresQuery = useMesuresRecentes({ limite: 100 })
   const [recherche, setRecherche] = useState('')
-  const [formulaireOuvert, setFormulaireOuvert] = useState(false)
-  const [nomZone, setNomZone] = useState('')
-  const [culture, setCulture] = useState('')
-  const [humidite, setHumidite] = useState('40')
-  const [message, setMessage] = useState('')
+  const [choisieId, setChoisieId] = useState(null)
 
-  const visibles = zones.filter((z) =>
-    z.nom.toLowerCase().includes(recherche.toLowerCase())
+  const etat = etatRequete(parcellesQuery)
+
+  const humidites = useMemo(
+    () => humiditeParZone(mesuresQuery.data?.results ?? []),
+    [mesuresQuery.data]
   )
 
-  const ajouterZone = (e) => {
-    e.preventDefault()
+  const visibles = useMemo(() => {
+    const terme = recherche.trim().toLowerCase()
+    return (parcellesQuery.data ?? []).filter(
+      (p) =>
+        !terme ||
+        p.nom.toLowerCase().includes(terme) ||
+        (p.zones ?? []).some((z) => z.nom.toLowerCase().includes(terme))
+    )
+  }, [parcellesQuery.data, recherche])
 
-    const prochainId = String.fromCharCode(65 + zones.length)
+  const choisie = visibles.find((p) => p.parcelle_id === choisieId) ?? null
 
-    // Position indicative pour la représentation SVG
-    const index = zones.length - 3
-    const x = 15 + (index % 3) * 185
-    const y = 250 + Math.floor(index / 3) * 60
-
-    const nouvelleZone = {
-      id: prochainId,
-      nom: `${nomZone} · ${culture}`,
-      humidite: Number(humidite),
-      etat: Number(humidite) < 30 ? 'Sec' : 'Optimal',
-      couleur: '#176b45',
-      points: `${x},${y} ${x + 145},${y} ${x + 145},${y + 45} ${x},${y + 45}`,
+  // Points sur lesquels la carte se cadre : la parcelle choisie, sinon toutes les visibles.
+  const cible = useMemo(() => {
+    const source = choisie ? [choisie] : visibles
+    const points = []
+    for (const p of source) {
+      const pos = positionParcelle(p)
+      if (pos) points.push(pos)
+      for (const z of p.zones ?? []) {
+        if (contourValide(z.geometrie_zone)) points.push(...pointsContour(z.geometrie_zone))
+      }
     }
+    return points
+  }, [choisie, visibles])
 
-    setZones((anciennes) => [...anciennes, nouvelleZone])
-    setChoisie(prochainId)
-    setRecherche('')
-    setNomZone('')
-    setCulture('')
-    setHumidite('40')
-    setFormulaireOuvert(false)
-    setMessage(`${nouvelleZone.nom} a été ajoutée avec succès.`)
+  const toutesZones = (parcellesQuery.data ?? []).flatMap((p) => p.zones ?? [])
+  const sansContour = toutesZones.filter((z) => !contourValide(z.geometrie_zone)).length
+
+  if (etat === 'chargement') {
+    return <EtatVide type="chargement" message="Chargement de la carte…" />
+  }
+  if (etat === 'erreur') {
+    return (
+      <EtatVide
+        type="erreur"
+        message={`Impossible de charger les parcelles. ${parcellesQuery.error.message}`}
+        onReessayer={() => parcellesQuery.refetch()}
+      />
+    )
+  }
+  if (etat === 'vide') {
+    return <EtatVide message="Aucune parcelle à afficher sur la carte." />
   }
 
   return (
@@ -83,210 +127,157 @@ export default function Carte() {
         <div>
           <h1>Carte des parcelles</h1>
           <p className="sous-titre">
-            Localisez votre robot et suivez l'état de chaque zone en temps réel.
+            Visualisez vos parcelles et l'état d'humidité de chaque zone.
           </p>
         </div>
-
-        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-          <button
-            className="bouton"
-            onClick={() => {
-              setFormulaireOuvert(!formulaireOuvert)
-              setMessage('')
-            }}
-          >
-            + Ajouter une zone
+        {choisie && (
+          <button className="bouton" onClick={() => setChoisieId(null)}>
+            Voir toutes les parcelles
           </button>
-
-          <button className="bouton" onClick={() => setChoisie('A')}>
-            Centrer sur RB-01
-          </button>
-        </div>
+        )}
       </div>
 
-      {message && (
-        <p className="badge vert" role="status" style={{ marginBottom: 16 }}>
-          {message}
-        </p>
-      )}
-
-      {formulaireOuvert && (
-        <div className="carte" style={{ marginBottom: 20 }}>
-          <h2>Ajouter une nouvelle zone</h2>
-
-          <form onSubmit={ajouterZone}>
-            <div style={{ display: 'grid', gap: 14, maxWidth: 450 }}>
-              <label className="champ">
-                Nom de la zone
-                <input
-                  type="text"
-                  value={nomZone}
-                  onChange={(e) => setNomZone(e.target.value)}
-                  placeholder="Ex. Zone Nord"
-                  required
-                />
-              </label>
-
-              <label className="champ">
-                Type de culture
-                <select
-                  value={culture}
-                  onChange={(e) => setCulture(e.target.value)}
-                  required
-                >
-                  <option value="">Choisir une culture</option>
-                  <option value="Maïs">Maïs</option>
-                  <option value="Tomates">Tomates</option>
-                  <option value="Manioc">Manioc</option>
-                  <option value="Haricots">Haricots</option>
-                  <option value="Autre">Autre</option>
-                </select>
-              </label>
-
-              <label className="champ">
-                Taux d'humidité (%)
-                <input
-                  type="number"
-                  min="0"
-                  max="100"
-                  value={humidite}
-                  onChange={(e) => setHumidite(e.target.value)}
-                  required
-                />
-              </label>
-
-              <div style={{ display: 'flex', gap: 10 }}>
-                <button type="submit" className="bouton">
-                  Enregistrer la zone
-                </button>
-
-                <button
-                  type="button"
-                  className="bouton"
-                  onClick={() => setFormulaireOuvert(false)}
-                >
-                  Annuler
-                </button>
-              </div>
-            </div>
-          </form>
-        </div>
+      {mesuresQuery.isError && (
+        <p className="erreur">Humidité indisponible : {mesuresQuery.error.message}</p>
       )}
 
       <div className="carte-layout">
         <div className="carte">
           <input
             className="recherche"
-            placeholder="Rechercher une zone…"
+            placeholder="Rechercher une parcelle ou une zone…"
             value={recherche}
             onChange={(e) => setRecherche(e.target.value)}
           />
 
-          <svg viewBox="0 0 600 380" className="plan">
-            <rect width="600" height="380" fill="#eef3ec" />
-
-            {zones.map((z) => (
-              <g key={z.id}>
-                <polygon
-                  points={z.points}
-                  fill={z.couleur}
-                  fillOpacity={choisie === z.id ? 0.45 : 0.2}
-                  stroke={z.couleur}
-                  strokeWidth={choisie === z.id ? 4 : 2}
-                  opacity={visibles.includes(z) ? 1 : 0.2}
-                  onClick={() => setChoisie(z.id)}
-                  style={{ cursor: 'pointer' }}
-                />
-                <text
-                  x={Number(z.points.split(' ')[0].split(',')[0]) + 8}
-                  y={Number(z.points.split(' ')[0].split(',')[1]) + 20}
-                  fontSize="12"
-                  fill="#1e293b"
-                  fontWeight="600"
-                  pointerEvents="none"
-                >
-                  {z.id}
-                </text>
-              </g>
-            ))}
-
-            {incidents.map((i) => (
-              <circle
-                key={i.id}
-                cx={i.x}
-                cy={i.y}
-                r="9"
-                fill={i.type === 'critique' ? '#d33' : '#e0a020'}
-                stroke="white"
-                strokeWidth="2"
-              />
-            ))}
-
-            <circle
-              cx={robot.x}
-              cy={robot.y}
-              r="12"
-              fill="#1f6b43"
-              stroke="white"
-              strokeWidth="3"
+          <MapContainer
+            center={CENTRE_PAR_DEFAUT}
+            zoom={9}
+            scrollWheelZoom
+            className="carte-leaflet"
+          >
+            <TileLayer
+              attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+              url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
             />
+            <AjusterVue cible={cible} />
 
-            <text
-              x={robot.x + 16}
-              y={robot.y + 4}
-              fontSize="13"
-              fill="#1f6b43"
-              fontWeight="700"
-            >
-              RB-01
-            </text>
-          </svg>
+            {visibles.map((p) => {
+              const pos = positionParcelle(p)
+              const selectionnee = choisie?.parcelle_id === p.parcelle_id
+              return (
+                <Fragment key={p.parcelle_id}>
+                  {pos && (
+                    <CircleMarker
+                      center={pos}
+                      radius={selectionnee ? 12 : 9}
+                      pathOptions={{
+                        color: '#ffffff',
+                        weight: 2,
+                        fillColor: VERT,
+                        fillOpacity: 0.9,
+                      }}
+                      eventHandlers={{ click: () => setChoisieId(p.parcelle_id) }}
+                    >
+                      <Tooltip>{p.nom}</Tooltip>
+                    </CircleMarker>
+                  )}
+
+                  {(p.zones ?? [])
+                    .filter((z) => contourValide(z.geometrie_zone))
+                    .map((z) => {
+                      const etatZ = etatZone(humidites.get(z.zone_id), z)
+                      const couleur = couleurEtat(etatZ)
+                      return (
+                        <GeoJSON
+                          key={`${z.zone_id}-${couleur}-${selectionnee}-${JSON.stringify(z.geometrie_zone)}`}
+                          data={z.geometrie_zone}
+                          style={{
+                            color: couleur,
+                            weight: selectionnee ? 4 : 2,
+                            fillColor: couleur,
+                            fillOpacity: selectionnee ? 0.45 : 0.25,
+                          }}
+                          eventHandlers={{ click: () => setChoisieId(p.parcelle_id) }}
+                          onEachFeature={(_, layer) => {
+                            // textContent : le nom d'une zone ne doit jamais être interprété comme du HTML.
+                            const info = document.createElement('div')
+                            info.textContent = `${z.nom} · ${etatZ.label}`
+                            layer.bindTooltip(info, { sticky: true })
+                          }}
+                        />
+                      )
+                    })}
+                </Fragment>
+              )
+            })}
+          </MapContainer>
 
           <div className="legende">
-            <span><i style={{ background: '#1f6b43' }} /> Robot / Zone</span>
-            <span><i style={{ background: '#d33' }} /> Incident critique</span>
-            <span><i style={{ background: '#e0a020' }} /> Avertissement</span>
+            <span><i style={{ background: VERT }} /> Parcelle · zone optimale</span>
+            <span><i style={{ background: ROUGE }} /> Zone sèche ou trop humide</span>
+            <span><i style={{ background: GRIS }} /> Aucune mesure récente</span>
           </div>
+          {sansContour > 0 && (
+            <small style={{ color: '#888' }}>
+              {sansContour} zone(s) sur {toutesZones.length} n'ont pas de contour enregistré :
+              elles ne sont pas dessinées (leur parcelle reste visible par son point).
+            </small>
+          )}
+          <small style={{ color: '#888', display: 'block' }}>
+            Fond de carte OpenStreetMap : connexion internet nécessaire.
+          </small>
         </div>
 
         <div>
           <div className="carte" style={{ marginBottom: 16 }}>
-            <h2>Robot RB-01</h2>
-            <p><span className="badge vert">Connecté</span></p>
-            <p className="carte-detail">Batterie 78 % · Position : Zone A</p>
-          </div>
-
-          <div className="carte" style={{ marginBottom: 16 }}>
-            <h2>État des parcelles ({zones.length})</h2>
-
-            {visibles.map((z) => (
+            <h2>Parcelles ({visibles.length})</h2>
+            {visibles.length === 0 && <p>Aucune parcelle trouvée.</p>}
+            {visibles.map((p) => (
               <div
-                key={z.id}
-                className={choisie === z.id ? 'ligne-zone choisie' : 'ligne-zone'}
-                onClick={() => setChoisie(z.id)}
+                key={p.parcelle_id}
+                className={
+                  choisie?.parcelle_id === p.parcelle_id ? 'ligne-zone choisie' : 'ligne-zone'
+                }
+                role="button"
+                tabIndex={0}
+                onClick={() => setChoisieId(p.parcelle_id)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') setChoisieId(p.parcelle_id)
+                }}
                 style={{ cursor: 'pointer' }}
               >
-                <span>{z.nom}</span>
-                <strong style={{ color: z.couleur }}>
-                  {z.humidite} %
-                </strong>
-              </div>
-            ))}
-
-            {visibles.length === 0 && (
-              <p>Aucune zone trouvée.</p>
-            )}
-          </div>
-
-          <div className="carte">
-            <h2>Incidents localisés</h2>
-
-            {incidents.map((i) => (
-              <div className={`alerte ${i.type}`} key={i.id}>
-                <strong>{i.titre}</strong> · Zone {i.zone}
+                <span>
+                  {p.nom}
+                  {!positionParcelle(p) && <small> · position non renseignée</small>}
+                </span>
+                <strong>{(p.zones ?? []).length} zone(s)</strong>
               </div>
             ))}
           </div>
+
+          {choisie && (
+            <div className="carte">
+              <h2>Zones de {choisie.nom}</h2>
+              {(choisie.zones ?? []).length === 0 && <p>Aucune zone dans cette parcelle.</p>}
+              {(choisie.zones ?? []).map((z) => {
+                const h = humidites.get(z.zone_id)
+                const etatZ = etatZone(h, z)
+                return (
+                  <div className="ligne-zone" key={z.zone_id}>
+                    <span>
+                      {z.nom}
+                      {!contourValide(z.geometrie_zone) && <small> · sans contour</small>}
+                    </span>
+                    <span>
+                      <strong>{formaterPourcentage(h)}</strong>{' '}
+                      <span className={etatZ.classe}>{etatZ.label}</span>
+                    </span>
+                  </div>
+                )
+              })}
+            </div>
+          )}
         </div>
       </div>
     </div>
